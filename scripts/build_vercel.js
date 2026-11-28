@@ -22,6 +22,8 @@ const assets = [
   "tradingview-datafeed.js",
   "research.css",
   "research.js",
+  "option-wheel.css",
+  "option-wheel.js",
   "runtime-config.js",
   "research-underlying-template.csv",
   "research-options-template.csv",
