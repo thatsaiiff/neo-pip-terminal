@@ -867,25 +867,47 @@
 
           <!-- Trade History Tab Content (Immutable Executions Audit Trail) -->
           <div class="panel-view hidden" id="view-trade-history">
-            <table class="ex-data-table" id="trade-history-table">
-              <thead>
-                <tr>
-                  <th>Time (IST)</th>
-                  <th>Fill ID</th>
-                  <th>Order ID</th>
-                  <th>Symbol</th>
-                  <th>Side</th>
-                  <th>Qty</th>
-                  <th>Price</th>
-                  <th>Turnover</th>
-                  <th>Charges</th>
-                  <th>Product</th>
-                </tr>
-              </thead>
-              <tbody id="trade-history-tbody">
-                <tr><td colspan="10" class="empty-row">No trade executions yet.</td></tr>
-              </tbody>
-            </table>
+            <div class="closed-summary-bar" id="history-summary-bar">
+              <div class="cs-metric-pill">
+                <span class="cs-label">Realised Gross P&amp;L</span>
+                <span class="cs-value" id="th-gross-pnl">₹0.00</span>
+              </div>
+              <div class="cs-metric-pill">
+                <span class="cs-label">Total Charges</span>
+                <span class="cs-value text-dim" id="th-charges">₹0.00</span>
+              </div>
+              <div class="cs-metric-pill">
+                <span class="cs-label">Realised Net P&amp;L</span>
+                <span class="cs-value" id="th-net-pnl">₹0.00</span>
+              </div>
+              <div class="cs-metric-pill">
+                <span class="cs-label">Total Executions</span>
+                <span class="cs-value" id="th-exec-count">0</span>
+              </div>
+            </div>
+            <div class="table-scroll-x">
+              <table class="ex-data-table" id="trade-history-table">
+                <thead>
+                  <tr>
+                    <th>Time (IST)</th>
+                    <th>Fill ID</th>
+                    <th>Order ID</th>
+                    <th>Symbol</th>
+                    <th>Side</th>
+                    <th>Qty</th>
+                    <th>Price</th>
+                    <th>Turnover</th>
+                    <th>Charges</th>
+                    <th>Product</th>
+                    <th>Gross P&amp;L</th>
+                    <th class="col-frozen-pnl">Net P&amp;L</th>
+                  </tr>
+                </thead>
+                <tbody id="trade-history-tbody">
+                  <tr><td colspan="12" class="empty-row">No trade executions yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -976,6 +998,12 @@
               ⚡ Auto 2R
             </button>
           </div>
+          <div class="op-keep-sltp-row" style="margin: 6px 0 8px; padding: 4px 8px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 5px; display: flex; align-items: center; justify-content: space-between;">
+            <label for="op-chk-keep-sltp" style="font-size: 10.5px; color: #cbd5e1; display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none;">
+              <input type="checkbox" id="op-chk-keep-sltp" style="accent-color: var(--brand-accent, #e5c07b); cursor: pointer;">
+              <span>Keep SL/TP for this position same</span>
+            </label>
+          </div>
           <div class="op-sltp-toggles">
             <div class="op-sltp-toggle-item">
               <label class="op-sltp-switch">
@@ -1063,8 +1091,13 @@
       <b class="stat-val" id="f-margin-used">₹0.00</b>
     </div>
     <div class="footer-stat">
-      <span class="stat-lbl">Realized P&amp;L:</span>
-      <b class="stat-val" id="f-realized-pnl">₹0.00</b>
+      <span class="stat-lbl">Realized Gross:</span>
+      <b class="stat-val" id="f-gross-pnl">₹0.00</b>
+    </div>
+    <div class="footer-stat">
+      <span class="stat-lbl">Realized Net:</span>
+      <b class="stat-val" id="f-net-pnl">₹0.00</b>
+      <b class="stat-val hidden" id="f-realized-pnl">₹0.00</b>
     </div>
     <div class="footer-stat">
       <span class="stat-lbl">Brokerage:</span>
@@ -2531,6 +2564,14 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000</code></pre>
           <button type="button" id="ow-btn-auto-2r" class="ow-auto-btn" title="Place SL at previous completed candle Low/High of current active TimeFrame &amp; Target 2x Risk">
             ⚡ Auto (Prev Low · 2R)
           </button>
+        </div>
+
+        <div class="ow-keep-sltp-row" style="margin: 8px 0 10px; padding: 6px 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; display: flex; align-items: center; justify-content: space-between;">
+          <label for="ow-chk-keep-sltp" style="font-size: 11px; color: #cbd5e1; display: flex; align-items: center; gap: 7px; cursor: pointer; user-select: none;">
+            <input type="checkbox" id="ow-chk-keep-sltp" style="accent-color: var(--brand-accent, #e5c07b); cursor: pointer;">
+            <span>Keep SL/TP for this position same</span>
+          </label>
+          <span style="font-size: 10px; color: #94a3b8;">Uncheck for individual SL/TP</span>
         </div>
 
         <div class="ow-toggle-list">

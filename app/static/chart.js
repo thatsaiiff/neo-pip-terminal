@@ -3463,6 +3463,40 @@
       });
     }
 
+    // "Keep SL/TP for this position same" Checkbox in Desktop Order Panel
+    const opChkKeepSltp = $('op-chk-keep-sltp');
+    if (opChkKeepSltp) {
+      opChkKeepSltp.addEventListener('change', () => {
+        const pane = panes[activePaneIdx] || panes[0];
+        const decs = getSymbolDecimals(pane.sym);
+        const existingRule = activeSltpRules.find(r => symbolsMatchTrade(r.symbol || '', pane.sym) && r.status === 'active');
+        if (opChkKeepSltp.checked && existingRule && (existingRule.sl_price || existingRule.tp_price)) {
+          if (opChkSl && opSlInput) {
+            opChkSl.checked = Boolean(existingRule.sl_price);
+            opSlInput.disabled = !existingRule.sl_price;
+            opSlInput.value = existingRule.sl_price ? Number(existingRule.sl_price).toFixed(decs) : '';
+          }
+          if (opChkTp && opTpInput) {
+            opChkTp.checked = Boolean(existingRule.tp_price);
+            opTpInput.disabled = !existingRule.tp_price;
+            opTpInput.value = existingRule.tp_price ? Number(existingRule.tp_price).toFixed(decs) : '';
+          }
+          toast('✅ Inherited active SL/TP for this contract');
+        } else if (!opChkKeepSltp.checked) {
+          if (opChkSl && opSlInput) {
+            opChkSl.checked = false;
+            opSlInput.disabled = true;
+            opSlInput.value = '';
+          }
+          if (opChkTp && opTpInput) {
+            opChkTp.checked = false;
+            opTpInput.disabled = true;
+            opTpInput.value = '';
+          }
+        }
+      });
+    }
+
     // Drag-to-Place triggers from Desktop Panel & Mobile Dock
     function readPanelSltp() {
       const sl = opChkSl && opChkSl.checked ? parseFloat(opSlInput?.value || '') : null;
@@ -3733,6 +3767,42 @@
       });
     }
 
+    // "Keep SL/TP for this position same" Checkbox in Order Placement Window
+    const owChkKeepSltp = $('ow-chk-keep-sltp');
+    if (owChkKeepSltp) {
+      owChkKeepSltp.addEventListener('change', () => {
+        const pane = panes[activePaneIdx] || panes[0];
+        const decs = getSymbolDecimals(pane.sym);
+        const existingRule = activeSltpRules.find(r => symbolsMatchTrade(r.symbol || '', pane.sym) && r.status === 'active');
+        if (owChkKeepSltp.checked && existingRule && (existingRule.sl_price || existingRule.tp_price)) {
+          if (owChkSl && owInputSl) {
+            owChkSl.checked = Boolean(existingRule.sl_price);
+            owInputSl.disabled = !existingRule.sl_price;
+            owInputSl.value = existingRule.sl_price ? Number(existingRule.sl_price).toFixed(decs) : '';
+          }
+          if (owChkTp && owInputTp) {
+            owChkTp.checked = Boolean(existingRule.tp_price);
+            owInputTp.disabled = !existingRule.tp_price;
+            owInputTp.value = existingRule.tp_price ? Number(existingRule.tp_price).toFixed(decs) : '';
+          }
+          refreshOrderWindowSummary();
+          toast('✅ Inherited active SL/TP for this contract');
+        } else if (!owChkKeepSltp.checked) {
+          if (owChkSl && owInputSl) {
+            owChkSl.checked = false;
+            owInputSl.disabled = true;
+            owInputSl.value = '';
+          }
+          if (owChkTp && owInputTp) {
+            owChkTp.checked = false;
+            owInputTp.disabled = true;
+            owInputTp.value = '';
+          }
+          refreshOrderWindowSummary();
+        }
+      });
+    }
+
     if (owChkSl && owInputSl) {
       owChkSl.addEventListener('change', () => {
         owInputSl.disabled = !owChkSl.checked;
@@ -3848,7 +3918,19 @@
         return;
       }
       if (instantExecution) {
-        executeUnifiedOrder({ side, orderMode: 'MKT' });
+        let slVal = null;
+        let tpVal = null;
+        const opKeepSltp = $('op-chk-keep-sltp');
+        if (opKeepSltp && opKeepSltp.checked) {
+          const existingRule = activeSltpRules.find(r => symbolsMatchTrade(r.symbol || '', ap.sym) && r.status === 'active');
+          if (existingRule) {
+            slVal = existingRule.sl_price ? Number(existingRule.sl_price) : null;
+            tpVal = existingRule.tp_price ? Number(existingRule.tp_price) : null;
+          }
+          if (!slVal && opChkSl && opChkSl.checked) slVal = parseFloat(opSlInput?.value) || null;
+          if (!tpVal && opChkTp && opChkTp.checked) tpVal = parseFloat(opTpInput?.value) || null;
+        }
+        executeUnifiedOrder({ side, orderMode: 'MKT', slPrice: slVal, tpPrice: tpVal });
       } else {
         openOrderWindow(side);
       }
