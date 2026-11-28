@@ -3579,3 +3579,82 @@ button:active:not(:disabled),
   flex-direction: column;
   gap: 5px;
 }
+
+/* ==========================================================================
+   HFT Scalper Controls & Emergency Kill Switch
+   ========================================================================== */
+.kill-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.6);
+  color: #f87171;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm, 6px);
+  cursor: pointer;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.2);
+  user-select: none;
+}
+
+.kill-switch-btn:hover {
+  background: rgba(239, 68, 68, 0.28);
+  border-color: #ef4444;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.4);
+  transform: translateY(-1px);
+}
+
+.kill-switch-btn:active {
+  transform: scale(0.96);
+  background: #dc2626;
+  color: #fff;
+}
+
+.kill-switch-btn.engaged {
+  background: #dc2626;
+  border-color: #b91c1c;
+  color: #ffffff;
+  animation: pulse-kill 1.5s infinite;
+}
+
+@keyframes pulse-kill {
+  0%, 100% { box-shadow: 0 0 8px rgba(220, 38, 38, 0.6); }
+  50% { box-shadow: 0 0 20px rgba(220, 38, 38, 0.9); }
+}
+
+.scalper-btn {
+  background: rgba(245, 158, 11, 0.12) !important;
+  border-color: rgba(245, 158, 11, 0.4) !important;
+  color: #fbbf24 !important;
+}
+
+.scalper-btn:hover {
+  background: rgba(245, 158, 11, 0.22) !important;
+  border-color: #f59e0b !important;
+  color: #ffffff !important;
+}
+
+/* Tabular Financial Numbers */
+.num, .pnl-val, .order-price, .order-qty, .quote-ltp, .stat-val {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Mobile Touch & Momentum Scroll Discipline */
+@media (max-width: 768px) {
+  body {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+  .kill-switch-btn {
+    padding: 5px 8px;
+    font-size: 10px;
+  }
+}
+

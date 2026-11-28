@@ -7858,6 +7858,73 @@ tr.closed-row-clickable {
   }
 }
 
+/* ==========================================================================
+   Header & Mobile Kill Switch Buttons (Exness HFT Style)
+   ========================================================================== */
+.ex-kill-switch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(220, 38, 38, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  color: #f87171;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease-out;
+  box-shadow: 0 0 10px rgba(220, 38, 38, 0.18);
+  user-select: none;
+}
+
+.ex-kill-switch-pill:hover {
+  background: rgba(220, 38, 38, 0.3);
+  border-color: #ef4444;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.4);
+  transform: translateY(-1px);
+}
+
+.ex-kill-switch-pill:active {
+  transform: scale(0.96);
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.ex-kill-switch-pill.engaged {
+  background: #dc2626;
+  border-color: #991b1b;
+  color: #fff;
+  animation: pulse-kill 1.5s infinite;
+}
+
+.m-kill-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(220, 38, 38, 0.2);
+  border: 1px solid #ef4444;
+  color: #fca5a5;
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: all 0.12s ease;
+}
+
+.m-kill-switch-btn:active {
+  transform: scale(0.94);
+  background: #dc2626;
+  color: #ffffff;
+}
+
 
 
 

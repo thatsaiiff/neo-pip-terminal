@@ -2177,10 +2177,30 @@
     if (e.target === $('review-modal')) $('review-modal').classList.add('hidden');
   });
 
-  $('pip-btn').addEventListener('click', () => {
-    if (document.body.dataset.pipWindow === 'true') window.close();
-    else openPip();
-  });
+  const killBtn = $('kill-switch-btn') || $('pip-btn');
+  if (killBtn) {
+    killBtn.addEventListener('click', async () => {
+      const confirmed = confirm('🛑 EMERGENCY KILL SWITCH:\n\nThis will instantly:\n1. Liquidate ALL open positions at market.\n2. Cancel ALL pending orders.\n3. Lock order placement.\n\nExecute Emergency Kill Switch?');
+      if (!confirmed) return;
+
+      killBtn.disabled = true;
+      try {
+        const res = await api('/api/kill-switch', {
+          method: 'POST',
+          body: JSON.stringify({ reason: 'user_panic', confirm: true })
+        });
+        toast(`🛑 KILL SWITCH ENGAGED: ${res.closed_positions || 0} positions closed, ${res.cancelled_orders || 0} orders cancelled.`, 'error');
+        killBtn.classList.add('engaged');
+        if (state.activityTab === 'positions') loadPositions();
+        else loadOrders();
+        maybeRefreshPnl();
+      } catch (err) {
+        toast(`Kill switch failed: ${err.message}`, 'error');
+      } finally {
+        killBtn.disabled = false;
+      }
+    });
+  }
 
   $('refresh-orders').addEventListener('click', () => {
     if (state.activityTab === 'positions') loadPositions();
@@ -2640,13 +2660,6 @@
         localStorage.setItem('neo_owner_token', sess.token);
       }
       const ok = applyMainSession(sess, reloadData);
-      if (sess && sess.authenticated) {
-        const urlParams = new URLSearchParams(window.location.search);
-        // Seamlessly take authenticated users to the Advanced Chart Terminal
-        if (window.location.pathname === '/' && !urlParams.has('stay') && !urlParams.has('ticket')) {
-          window.location.href = '/chart';
-        }
-      }
       return ok;
     } catch (_) {
       return false;
@@ -2802,10 +2815,14 @@
             clearMainPendingOtp();
             if ($('main-auth-pass')) $('main-auth-pass').value = '';
             await syncMainAuthSession(true);
+            if ($('main-auth-modal')) $('main-auth-modal').classList.add('hidden');
+            document.body.classList.remove('site-locked');
             toast(`Signed in as @${res.username}`, 'success');
             const targetParams = new URLSearchParams(window.location.search);
-            const redirectUrl = targetParams.get('redirect') || targetParams.get('next') || '/chart';
-            window.location.href = redirectUrl;
+            const redirectUrl = targetParams.get('redirect') || targetParams.get('next');
+            if (redirectUrl && redirectUrl !== '/chart') {
+              window.location.href = redirectUrl;
+            }
           } else if (mainAuthMode === 'signup' && mainAuthStep === 'details') {
             const emailErr = validateTrustedEmailClient(email);
             if (emailErr) return showErr(emailErr);
@@ -2834,10 +2851,14 @@
             if ($('main-auth-pass')) $('main-auth-pass').value = '';
             if ($('main-auth-otp')) $('main-auth-otp').value = '';
             await syncMainAuthSession(true);
+            if ($('main-auth-modal')) $('main-auth-modal').classList.add('hidden');
+            document.body.classList.remove('site-locked');
             toast(`Email verified! Signed in as @${res.username}`, 'success');
             const targetParams = new URLSearchParams(window.location.search);
-            const redirectUrl = targetParams.get('redirect') || targetParams.get('next') || '/chart';
-            window.location.href = redirectUrl;
+            const redirectUrl = targetParams.get('redirect') || targetParams.get('next');
+            if (redirectUrl && redirectUrl !== '/chart') {
+              window.location.href = redirectUrl;
+            }
           } else if (mainAuthMode === 'forgot' && mainAuthStep === 'details') {
             const emailErr = validateTrustedEmailClient(email);
             if (emailErr) return showErr(emailErr);

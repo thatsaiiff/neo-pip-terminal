@@ -117,6 +117,28 @@ selected_symbol: dict[str, Any] = {
     "updated_at": None,
 }
 
+_kill_switch_state: dict[str, dict[str, Any]] = {}
+
+
+def is_kill_switch_engaged(account_id: str) -> bool:
+    info = _kill_switch_state.get(account_id)
+    return bool(info and info.get("engaged"))
+
+
+def engage_kill_switch(account_id: str, reason: str = "manual_panic") -> dict[str, Any]:
+    _kill_switch_state[account_id] = {
+        "engaged": True,
+        "timestamp": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+        "reason": reason,
+    }
+    return _kill_switch_state[account_id]
+
+
+def reset_kill_switch(account_id: str) -> dict[str, Any]:
+    _kill_switch_state.pop(account_id, None)
+    return {"engaged": False, "reset_at": datetime.now(timezone.utc).isoformat(timespec="milliseconds")}
+
+
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
@@ -1195,6 +1217,11 @@ def _execute_user_paper_order(payload: OrderPayload, ctx: dict[str, Any]) -> dic
 
     market_mode = ctx["market_mode"]
     account_id = ctx["account_id"]
+    if is_kill_switch_engaged(account_id):
+        raise HTTPException(
+            status_code=423,
+            detail="Emergency Kill Switch is currently active for this account. Order placement is locked until reset."
+        )
     is_fx_sym = _is_forex_symbol(payload.symbol) or str(payload.exchange_segment).upper() == "FOREX"
     eff_market = "forex" if is_fx_sym else market_mode
 
@@ -3676,6 +3703,11 @@ def place_order(
     neo_session: str | None = Cookie(default=None),
 ):
     ctx = _get_user_context(x_owner_token, authorization, neo_session, market=market, require_auth=True)
+    if is_kill_switch_engaged(ctx.get("account_id", "")):
+        raise HTTPException(
+            status_code=423,
+            detail="Emergency Kill Switch is currently active for this account. Order placement is locked until reset."
+        )
     is_fx_sym = _is_forex_symbol(payload.symbol) or str(payload.exchange_segment).upper() == "FOREX"
 
     # Non-admin authenticated users OR Forex paper trades always execute in strict per-user SQLite paper ledger
@@ -3931,6 +3963,11 @@ def create_sltp_rule(
     neo_session: str | None = Cookie(default=None),
 ):
     ctx = _get_user_context(x_owner_token, authorization, neo_session, market=market, require_auth=True)
+    if is_kill_switch_engaged(ctx.get("account_id", "")):
+        raise HTTPException(
+            status_code=423,
+            detail="Emergency Kill Switch is currently active for this account. Order placement is locked until reset."
+        )
     is_fx_sym = _is_forex_symbol(payload.symbol) or str(payload.exchange_segment).upper() == "FOREX"
     eff_market = "forex" if is_fx_sym else ctx["market_mode"]
     seg_store = "FOREX" if is_fx_sym else payload.exchange_segment
@@ -4847,6 +4884,89 @@ def exit_all_positions(
         "errors": errors,
         "message": f"Exit All complete: {cancelled_orders} orders cancelled, {closed_positions} positions closed.",
     }
+
+
+class KillSwitchPayload(BaseModel):
+    reason: str = "manual_panic"
+    confirm: bool = True
+
+
+@app.get("/api/kill-switch/status")
+def get_kill_switch_status(
+    market: str | None = None,
+    x_owner_token: str | None = Header(default=None, alias="X-Owner-Token"),
+    authorization: str | None = Header(default=None, alias="Authorization"),
+    neo_session: str | None = Cookie(default=None),
+):
+    ctx = _get_user_context(x_owner_token, authorization, neo_session, market=market, require_auth=True)
+    acc_id = ctx["account_id"]
+    engaged = is_kill_switch_engaged(acc_id)
+    info = _kill_switch_state.get(acc_id) or {}
+    return {
+        "ok": True,
+        "account_id": acc_id,
+        "engaged": engaged,
+        "engaged_at": info.get("timestamp"),
+        "reason": info.get("reason"),
+    }
+
+
+@app.post("/api/kill-switch")
+def trigger_kill_switch(
+    payload: KillSwitchPayload | None = None,
+    market: str | None = None,
+    x_owner_token: str | None = Header(default=None, alias="X-Owner-Token"),
+    authorization: str | None = Header(default=None, alias="Authorization"),
+    neo_session: str | None = Cookie(default=None),
+):
+    ctx = _get_user_context(x_owner_token, authorization, neo_session, market=market, require_auth=True)
+    acc_id = ctx["account_id"]
+    reason = payload.reason if payload else "manual_panic"
+
+    engage_kill_switch(acc_id, reason=reason)
+    exit_result = exit_all_positions(
+        market=market,
+        x_owner_token=x_owner_token,
+        authorization=authorization,
+        neo_session=neo_session,
+    )
+
+    audit("kill_switch_engaged", {
+        "account_id": acc_id,
+        "reason": reason,
+        "closed_positions": exit_result.get("closed_positions", 0),
+        "cancelled_orders": exit_result.get("cancelled_orders", 0),
+    })
+
+    return {
+        "ok": True,
+        "engaged": True,
+        "account_id": acc_id,
+        "closed_positions": exit_result.get("closed_positions", 0),
+        "cancelled_orders": exit_result.get("cancelled_orders", 0),
+        "message": "EMERGENCY KILL SWITCH ENGAGED: All positions liquidated and open orders cancelled. Order placement is locked.",
+        "details": exit_result,
+    }
+
+
+@app.post("/api/kill-switch/reset")
+def reset_kill_switch_endpoint(
+    market: str | None = None,
+    x_owner_token: str | None = Header(default=None, alias="X-Owner-Token"),
+    authorization: str | None = Header(default=None, alias="Authorization"),
+    neo_session: str | None = Cookie(default=None),
+):
+    ctx = _get_user_context(x_owner_token, authorization, neo_session, market=market, require_auth=True)
+    acc_id = ctx["account_id"]
+    reset_kill_switch(acc_id)
+    audit("kill_switch_reset", {"account_id": acc_id})
+    return {
+        "ok": True,
+        "engaged": False,
+        "account_id": acc_id,
+        "message": "Kill switch disengaged. Order placement is re-enabled.",
+    }
+
 
 
 class ExitPartialPayload(BaseModel):

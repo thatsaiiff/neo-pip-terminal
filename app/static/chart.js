@@ -9564,6 +9564,46 @@
     btn.setAttribute('aria-label', 'TradingView chart with Upstox live feed');
   }
 
+  function setupKillSwitch() {
+    const handleKill = async (btn) => {
+      const confirmed = confirm('🛑 EMERGENCY KILL SWITCH:\n\nThis will instantly:\n1. Liquidate ALL open positions at market.\n2. Cancel ALL pending orders.\n3. Lock order placement.\n\nExecute Emergency Kill Switch?');
+      if (!confirmed) return;
+
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add('engaged');
+      }
+      try {
+        const res = await fetch('/api/kill-switch', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${getAuthToken()}`,
+          },
+          body: JSON.stringify({ reason: 'user_panic', confirm: true })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Kill switch request failed');
+        toast(`🛑 KILL SWITCH ENGAGED: ${data.closed_positions || 0} positions closed, ${data.cancelled_orders || 0} orders cancelled.`);
+        if (typeof fetchPositionsAndOrders === 'function') fetchPositionsAndOrders();
+        if (typeof fetchAccountFunds === 'function') fetchAccountFunds();
+      } catch (err) {
+        toast(`Kill switch error: ${err.message}`);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+
+    const headerBtn = $('btn-chart-kill-switch');
+    if (headerBtn) {
+      headerBtn.addEventListener('click', () => handleKill(headerBtn));
+    }
+    const mobileBtn = $('m-btn-kill-switch');
+    if (mobileBtn) {
+      mobileBtn.addEventListener('click', () => handleKill(mobileBtn));
+    }
+  }
+
   // --- Bootloader ---
   window.addEventListener('DOMContentLoaded', () => {
     if (typeof window.resetViewportZoomTo100 === 'function') {
@@ -9603,6 +9643,7 @@
     setupBottomScaleControls();
     startLiveBottomClock();
     setupAlgoBotModal();
+    setupKillSwitch();
     setupChartEngineToggle();
     syncTradeButtonsForActivePane();
     updateTzBadgeUI();

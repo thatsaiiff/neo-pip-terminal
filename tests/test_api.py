@@ -2296,6 +2296,48 @@ def test_algo_api_endpoints(client):
     assert any("symbol" in item.get("loc", []) for item in bt_res.json()["detail"])
 
 
+def test_kill_switch_lifecycle(client):
+    # 1. Status starts disengaged
+    res = client.get("/api/kill-switch/status")
+    assert res.status_code == 200
+    assert res.json()["engaged"] is False
+
+    # 2. Trigger kill switch
+    trig_res = client.post("/api/kill-switch", json={"reason": "test_panic"})
+    assert trig_res.status_code == 200
+    assert trig_res.json()["engaged"] is True
+
+    # 3. Verify status is now engaged
+    st_res = client.get("/api/kill-switch/status")
+    assert st_res.status_code == 200
+    assert st_res.json()["engaged"] is True
+
+    # 4. Order placement must fail with 423 while kill switch is active
+    order_payload = {
+        "symbol": "EURUSD",
+        "side": "BUY",
+        "lots": 1.0,
+        "lot_size": 1000,
+        "product": "MIS",
+        "order_type": "MKT",
+        "exchange_segment": "forex",
+        "user_confirmed": True,
+    }
+    order_res = client.post("/api/orders", json=order_payload)
+    assert order_res.status_code == 423
+    assert "Kill Switch is currently active" in order_res.json()["detail"]
+
+    # 5. Reset kill switch
+    reset_res = client.post("/api/kill-switch/reset")
+    assert reset_res.status_code == 200
+    assert reset_res.json()["engaged"] is False
+
+    # 6. Verify order placement succeeds after reset
+    order_res_after = client.post("/api/orders", json=order_payload)
+    assert order_res_after.status_code == 200
+
+
+
 
 
 

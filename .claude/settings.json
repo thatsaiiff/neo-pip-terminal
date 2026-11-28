@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allowCommands": [
+      "pytest",
+      ".venv/bin/pytest",
+      "git",
+      "docker",
+      "npm",
+      "uvicorn"
+    ]
+  },
+  "env": {
+    "PROJECT_NAME": "neo-pip-terminal"
+  }
+}

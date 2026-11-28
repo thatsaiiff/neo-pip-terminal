@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <script src="/static/viewport-guard.js?v=0.2.2"></script>
+  <script src="/static/viewport-guard.js?v=0.2.3"></script>
   <meta name="theme-color" content="#181916">
   <meta name="description" content="A compact, local-first Kotak Neo trading ticket and execution terminal.">
   <title>Neo PIP — Trading Ticket</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/styles.css?v=0.2.2">
+  <link rel="stylesheet" href="/static/styles.css?v=0.2.3">
 </head>
 <body>
   <div id="app-shell">
@@ -56,6 +56,12 @@
           <span>Trade on Chart</span>
           <span class="chart-btn-badge">PRO</span>
         </a>
+        <a href="/chart" class="trade-on-chart-btn scalper-btn" id="scalper-terminal-btn" title="Open Exness-style High-Frequency Scalping Chart Terminal">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+          <span>⚡ Scalping</span>
+        </a>
         <a href="/research" class="trade-on-chart-btn" id="strategy-research-btn" title="Run historical options strategy research">
           <span>Strategy research</span>
         </a>
@@ -64,12 +70,13 @@
             <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
           </svg>
         </button>
-        <button id="pip-btn" class="pip-button" title="Open floating Picture-in-Picture window">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="4" width="18" height="16" rx="2"/>
-            <rect x="12" y="11" width="7" height="6" rx="1"/>
+        <button id="kill-switch-btn" class="kill-switch-btn" type="button" title="Emergency Kill Switch: Liquidate all open positions & cancel all orders">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
           </svg>
-          <span>Pop out</span>
+          <span>KILL SWITCH</span>
         </button>
       </div>
     </header>
@@ -217,10 +224,6 @@
             <button type="button" class="chart-tf-btn" data-tf="5m" title="5-minute candles">5m</button>
             <button type="button" class="chart-tf-btn" data-tf="15m" title="15-minute candles">15m</button>
           </div>
-          <button id="tv-chart-popout" class="chart-popout-btn" type="button" title="Open chart in separate window">
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-            <span>Pop out</span>
-          </button>
         </div>
 
         <div id="tv-chart-panel" class="tv-chart-panel hidden">
@@ -734,8 +737,8 @@
     </div>
   </div>
 
-  <script src="/static/lightweight-charts.js?v=0.2.2"></script>
-  <script src="/static/trade-sounds.js?v=0.2.2" defer></script>
-  <script src="/static/app.js?v=0.2.2" defer></script>
+  <script src="/static/lightweight-charts.js?v=0.2.3"></script>
+  <script src="/static/trade-sounds.js?v=0.2.3" defer></script>
+  <script src="/static/app.js?v=0.2.3" defer></script>
 </body>
 </html>
