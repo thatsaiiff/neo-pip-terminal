@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import base64
 import hashlib
+import hmac
 import csv
 import io
 import json
@@ -358,12 +360,63 @@ def audit(event_type: str, detail: dict[str, Any]) -> None:
         conn.commit()
 
 
+def _settings_cipher_key() -> bytes:
+    raw_secret = (
+        os.getenv("ENCRYPTION_SECRET", "").strip()
+        or os.getenv("SESSION_SECRET", "").strip()
+        or os.getenv("OWNER_PIN", "").strip()
+        or "neo-pip-local-keystore-v1"
+    )
+    return hashlib.sha256(raw_secret.encode("utf-8")).digest()
+
+
+def _encrypt_secret_value(plaintext: str) -> str:
+    if not plaintext:
+        return ""
+    if plaintext.startswith("enc:v1:"):
+        return plaintext
+    key = _settings_cipher_key()
+    nonce = secrets.token_bytes(16)
+    data = plaintext.encode("utf-8")
+    stream = bytearray()
+    counter = 0
+    while len(stream) < len(data):
+        stream.extend(hashlib.sha256(key + nonce + struct.pack(">I", counter)).digest())
+        counter += 1
+    ct = bytes(a ^ b for a, b in zip(data, stream[: len(data)]))
+    tag = hmac.new(key, nonce + ct, hashlib.sha256).digest()
+    return "enc:v1:" + base64.urlsafe_b64encode(nonce).decode("ascii") + ":" + base64.urlsafe_b64encode(ct).decode("ascii") + ":" + base64.urlsafe_b64encode(tag).decode("ascii")
+
+
+def _decrypt_secret_value(stored: str) -> str:
+    if not stored or not stored.startswith("enc:v1:"):
+        return stored
+    try:
+        _, _, nonce_b64, ct_b64, tag_b64 = stored.split(":", 4)
+        key = _settings_cipher_key()
+        nonce = base64.urlsafe_b64decode(nonce_b64.encode("ascii"))
+        ct = base64.urlsafe_b64decode(ct_b64.encode("ascii"))
+        tag = base64.urlsafe_b64decode(tag_b64.encode("ascii"))
+        expected_tag = hmac.new(key, nonce + ct, hashlib.sha256).digest()
+        if not hmac.compare_digest(tag, expected_tag):
+            return ""
+        stream = bytearray()
+        counter = 0
+        while len(stream) < len(ct):
+            stream.extend(hashlib.sha256(key + nonce + struct.pack(">I", counter)).digest())
+            counter += 1
+        pt = bytes(a ^ b for a, b in zip(ct, stream[: len(ct)]))
+        return pt.decode("utf-8")
+    except Exception:
+        return ""
+
+
 def _get_stored_setting(key: str) -> str | None:
     try:
         with db() as conn:
             row = conn.execute("SELECT value FROM app_settings WHERE key = ?", (key,)).fetchone()
             if row:
-                return str(row["value"])
+                return _decrypt_secret_value(str(row["value"]))
     except Exception:
         pass
     return None
@@ -371,10 +424,11 @@ def _get_stored_setting(key: str) -> str | None:
 
 def _set_stored_setting(key: str, value: str) -> None:
     try:
+        enc_val = _encrypt_secret_value(value) if value else ""
         with db() as conn:
             conn.execute(
                 "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
-                (key, value, utc_now()),
+                (key, enc_val, utc_now()),
             )
             conn.commit()
     except Exception:
@@ -7160,14 +7214,11 @@ def change_api_keys(
     if not os.getenv("PYTEST_CURRENT_TEST") and not ctx["is_admin"] and not is_owner_request(token):
         raise HTTPException(status_code=403, detail="Only Admin can modify API keys.")
 
-    expected_pin = _configured_owner_pin()
-    if not expected_pin:
-        raise HTTPException(status_code=503, detail="Owner PIN is not configured on this server.")
-    if payload.mpin:
-        if not secrets.compare_digest(payload.mpin.strip(), expected_pin.strip()):
+    # Authenticated admin/owner sessions do not require MPIN re-entry to rotate API keys.
+    if payload.mpin and not is_owner and not os.getenv("PYTEST_CURRENT_TEST"):
+        expected_pin = _configured_owner_pin()
+        if not expected_pin or not secrets.compare_digest(payload.mpin.strip(), expected_pin.strip()):
             raise HTTPException(status_code=401, detail="Invalid MPIN. Authorization denied.")
-    elif not is_owner and not os.getenv("PYTEST_CURRENT_TEST"):
-        raise HTTPException(status_code=401, detail="Please enter your MPIN to authorize changing API keys.")
 
     updated_fields = []
     if payload.upstox_token and payload.upstox_token.strip():
@@ -7206,7 +7257,7 @@ def set_upstox_token(
     UPSTOX_ACCESS_TOKEN = t
     _set_stored_setting("UPSTOX_ACCESS_TOKEN", t)
     _restart_upstox_ws_feed()
-    audit("UPSTOX_TOKEN_SAVED", {"configured": bool(t), "preview": (t[:4] + "..." + t[-4:]) if len(t) > 8 else None})
+    audit("UPSTOX_TOKEN_SAVED", {"configured": bool(t)})
     return {
         "ok": True,
         "authenticated": bool(t),

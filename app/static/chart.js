@@ -220,8 +220,8 @@
       const isGold = fx === 'XAUUSD';
       const c1 = isGold ? '#f59e0b' : '#94a3b8';
       const c2 = isGold ? '#fde68a' : '#e2e8f0';
-      const c3 = isGold ? '#92400e' : '#334155';
-      return `<span class="tv-sym-icon" style="width:${s}px;height:${s}px;"><svg viewBox="0 0 28 24" width="${Math.round(s * 1.16)}" height="${s}"><defs><clipPath id="cp_us_${uid}"><circle cx="19" cy="10" r="7.5"/></clipPath></defs><circle cx="10" cy="13" r="8.5" fill="${c1}" stroke="#0e1117" stroke-width="1.2"/><rect x="6" y="10" width="8" height="5.5" rx="1.2" fill="${c2}"/><circle cx="19" cy="10" r="7.5" fill="#1e3a8a" stroke="#0e1117" stroke-width="1.2"/><g clip-path="url(#cp_us_${uid})" transform="translate(11.5,2.5) scale(0.625)">${_svgCurrencyFlag('US')}</g><text x="10" y="14.5" text-anchor="middle" font-size="4.2" font-weight="800" fill="${c3}" font-family="sans-serif">${isGold ? 'Au' : 'Ag'}</text></svg></span>`;
+      const c3 = isGold ? '#78350f' : '#1e293b';
+      return `<span class="tv-sym-icon" style="width:${s}px;height:${s}px;"><svg viewBox="0 0 32 24" width="${Math.round(s * 1.25)}" height="${s}"><defs><clipPath id="cp_us_${uid}"><circle cx="22" cy="12" r="7.5"/></clipPath></defs><circle cx="22" cy="12" r="7.5" fill="#1e3a8a" stroke="#0e1117" stroke-width="1.2"/><g clip-path="url(#cp_us_${uid})" transform="translate(14.5,4.5) scale(0.625)">${_svgCurrencyFlag('US')}</g><circle cx="10.5" cy="12" r="9.5" fill="${c1}" stroke="#0e1117" stroke-width="1.4"/><rect x="5" y="7.5" width="11" height="9" rx="2.2" fill="${c2}"/><text x="10.5" y="14" text-anchor="middle" font-size="6.4" font-weight="800" fill="${c3}" font-family="sans-serif">${isGold ? 'Au' : 'Ag'}</text></svg></span>`;
     }
     if (fx === 'USOIL') {
       return `<span class="tv-sym-icon" style="width:${s}px;height:${s}px;"><svg viewBox="0 0 24 24" width="${s}" height="${s}"><circle cx="12" cy="12" r="11" fill="#0f172a" stroke="#334155" stroke-width="1"/><path d="M12 5.2C12 5.2 7.2 10.6 7.2 14.1a4.8 4.8 0 0 0 9.6 0C16.8 10.6 12 5.2 12 5.2zm-1.4 9.9a1.4 1.4 0 0 1-.8-1.5c.1-.7.7-1.6 1-2-.2.9.2 1.8.8 2.2-.3.7-.7 1.1-1 1.3z" fill="#f8fafc"/></svg></span>`;
@@ -232,7 +232,7 @@
     if (['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD'].includes(fx)) {
       const f1 = fx.slice(0, 2);
       const f2 = fx.slice(3, 5);
-      return `<span class="tv-sym-icon" style="width:${s}px;height:${s}px;"><svg viewBox="0 0 28 24" width="${Math.round(s * 1.16)}" height="${s}"><defs><clipPath id="cp_a_${uid}"><circle cx="9.5" cy="14" r="8.2"/></clipPath><clipPath id="cp_b_${uid}"><circle cx="18.5" cy="9.5" r="8.2"/></clipPath></defs><g clip-path="url(#cp_b_${uid})" transform="translate(10.3,1.3) scale(0.683)">${_svgCurrencyFlag(f2)}</g><circle cx="18.5" cy="9.5" r="8.2" fill="none" stroke="#0e1117" stroke-width="1.3"/><g clip-path="url(#cp_a_${uid})" transform="translate(1.3,5.8) scale(0.683)">${_svgCurrencyFlag(f1)}</g><circle cx="9.5" cy="14" r="8.2" fill="none" stroke="#0e1117" stroke-width="1.3"/></svg></span>`;
+      return `<span class="tv-sym-icon" style="width:${s}px;height:${s}px;"><svg viewBox="0 0 32 24" width="${Math.round(s * 1.25)}" height="${s}"><defs><clipPath id="cp_a_${uid}"><circle cx="10.5" cy="12" r="8.2"/></clipPath><clipPath id="cp_b_${uid}"><circle cx="21.5" cy="12" r="8.2"/></clipPath></defs><g clip-path="url(#cp_b_${uid})" transform="translate(13.3,3.8) scale(0.683)">${_svgCurrencyFlag(f2)}</g><circle cx="21.5" cy="12" r="8.2" fill="none" stroke="#0e1117" stroke-width="1.4"/><g clip-path="url(#cp_a_${uid})" transform="translate(2.3,3.8) scale(0.683)">${_svgCurrencyFlag(f1)}</g><circle cx="10.5" cy="12" r="8.2" fill="none" stroke="#0e1117" stroke-width="1.4"/></svg></span>`;
     }
 
     const isCall = /\bCE\b/.test(raw);
@@ -297,21 +297,42 @@
   }
 
   function curSym(sym = '') {
-    if (sym && isForexSym(sym)) return '$';
+    if (window.NeoFmt) {
+      return sym ? window.NeoFmt.priceCurrencySym(sym, currentMarketMode) : window.NeoFmt.accountCurrencySym(currentMarketMode);
+    }
+    if (sym && isForexSym(sym)) {
+      const s = normFxSym(sym);
+      if (s.endsWith('JPY')) return '¥';
+      if (['EURUSD', 'GBPUSD', 'AUDUSD'].includes(s)) return '';
+      return '$';
+    }
+    return currentMarketMode === 'forex' ? '$' : '₹';
+  }
+
+  function accCurSym() {
     return currentMarketMode === 'forex' ? '$' : '₹';
   }
 
   function fmtMoney(val, decimals = 2, sym = '') {
+    const c = sym ? curSym(sym) : accCurSym();
+    if (window.NeoFmt) return window.NeoFmt.formatMoney(val, c, decimals);
     const n = Number(val || 0);
-    const c = curSym(sym);
-    const locale = c === '$' ? 'en-US' : 'en-IN';
+    const locale = c === '₹' ? 'en-IN' : 'en-US';
     const sign = n < 0 ? '-' : '';
     return `${sign}${c}${Math.abs(n).toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
   }
 
-  function fmtSigned(val, c = '₹', decimals = 2) {
+  function fmtSigned(val, c = '', decimals = 2) {
+    const effC = c !== undefined && c !== null && c !== '' ? c : accCurSym();
+    if (window.NeoFmt) return window.NeoFmt.formatSignedMoney(val, effC, decimals);
     const n = Number(val || 0);
-    return `${n >= 0 ? '+' : '-'}${c}${Math.abs(n).toFixed(decimals)}`;
+    const locale = effC === '₹' ? 'en-IN' : 'en-US';
+    return `${n >= 0 ? '+' : '-'}${effC}${Math.abs(n).toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+  }
+
+  function fmtLotOrQty(qty, sym = '', explicitLots = null) {
+    if (window.NeoFmt) return window.NeoFmt.formatLotOrQty(qty, sym, explicitLots);
+    return `${Number(qty || 0).toLocaleString()} qty`;
   }
 
   function saveActiveTabSession(tabObj) {
@@ -1254,7 +1275,7 @@
       },
       rightPriceScale: {
         borderColor: '#202735',
-        scaleMargins: { top: 0.08, bottom: 0.18 },
+        scaleMargins: { top: 0.14, bottom: 0.24 },
         autoScale: true,
       },
       localization: {
@@ -1269,25 +1290,27 @@
       },
     });
 
-    // Candlestick Series
+    // Candlestick Series (single unified live price + countdown tag via countdownPriceLine)
     const candleSeries = chart.addCandlestickSeries({
       upColor: '#00b074',
       downColor: '#ff4757',
       borderVisible: false,
       wickUpColor: '#00b074',
       wickDownColor: '#ff4757',
+      lastValueVisible: false,
+      priceLineVisible: false,
     });
 
-    // Volume Series (confined to bottom 20% like TradingView / Dhan)
+    // Volume Series (confined cleanly to bottom 18% without overlapping Y-axis price labels)
     const volSeries = chart.addHistogramSeries({
       priceFormat: { type: 'volume' },
       priceScaleId: 'vol_overlay',
       priceLineVisible: false,
-      lastValueVisible: true,
+      lastValueVisible: false,
     });
     try {
       volSeries.priceScale().applyOptions({
-        scaleMargins: { top: 0.80, bottom: 0 },
+        scaleMargins: { top: 0.82, bottom: 0.04 },
       });
     } catch (_) {}
 
@@ -3579,6 +3602,8 @@
       });
       mobileLotsInput.addEventListener('keydown', e => { if (e.key === 'Enter') mobileLotsInput.blur(); });
     }
+    if ($('m-btn-lots-minus')) $('m-btn-lots-minus').addEventListener('click', () => adjustLots(-1));
+    if ($('m-btn-lots-plus')) $('m-btn-lots-plus').addEventListener('click', () => adjustLots(1));
 
     // Desktop Pending Open Price stepper
     const btnPriceMinus = $('btn-price-minus');
@@ -4982,7 +5007,7 @@
       if (closedTbody) {
         const fRealized = $('f-realized-pnl');
         if (fRealized) {
-          fRealized.textContent = `${net >= 0 ? '+' : ''}${c}${net.toFixed(2)}`;
+          fRealized.textContent = fmtSigned(net, accCurSym());
           fRealized.style.color = net >= 0 ? 'var(--bull)' : 'var(--bear)';
         }
         if (!closedPositions.length) {
@@ -5010,16 +5035,16 @@
               <td><span class="closed-expand-chev">▸</span><b>${escapeHtml(sym)}</b></td>
               <td>${escapeHtml(cp.product || 'NRML')}</td>
               <td><span class="side-badge ${side.toLowerCase()}">${side}</span></td>
-              <td>${qty}</td>
+              <td>${fmtLotOrQty(qty, sym)}</td>
               <td>${pc}${avgBuy.toFixed(decs)}</td>
               <td>${pc}${avgSell.toFixed(decs)}</td>
               <td style="color: ${grossPnl >= 0 ? 'var(--bull)' : 'var(--bear)'}; font-weight:700;">
-                ${grossPnl >= 0 ? '+' : ''}${pc}${grossPnl.toFixed(2)}
+                ${fmtSigned(grossPnl, accCurSym())}
               </td>
-              <td class="text-dim">${pc}${cpCharges.toFixed(2)}</td>
+              <td class="text-dim">${accCurSym()}${cpCharges.toFixed(2)}</td>
               <td>${escapeHtml(closedTime)}</td>
               <td class="col-frozen-pnl" style="color: ${isPos ? 'var(--bull)' : 'var(--bear)'}; font-weight:800;">
-                ${isPos ? '+' : ''}${pc}${netPnl.toFixed(2)}
+                ${fmtSigned(netPnl, accCurSym())}
               </td>
             `;
 
@@ -7640,13 +7665,13 @@
             totalDayPnl += pnl;
           });
 
-          const cSymAll = curSym();
+          const cSymAll = accCurSym();
           const dateHdr = document.createElement('div');
           dateHdr.className = 'm-closed-date-header';
           dateHdr.innerHTML = `
             <span class="m-cd-title">Realised P&amp;L</span>
             <span class="m-cd-pnl ${totalDayPnl >= 0 ? 'pos' : 'neg'}">
-              ${totalDayPnl >= 0 ? '+' : ''}${cSymAll}${totalDayPnl.toFixed(2)}
+              ${fmtSigned(totalDayPnl, cSymAll)}
             </span>
           `;
           container.appendChild(dateHdr);
@@ -7661,7 +7686,8 @@
             const isPos = netPnl >= 0;
             const openPrc = Number(c.avg_buy_price || 0);
             const closePrc = Number(c.avg_sell_price || 0);
-            const qty = Math.max(Number(c.total_buy_quantity || 0), Number(c.total_sell_quantity || 0));
+            const rawQty = Math.max(Number(c.total_buy_quantity || 0), Number(c.total_sell_quantity || 0));
+            const lotStr = fmtLotOrQty(rawQty, sym);
             const side = (c.total_buy_quantity >= c.total_sell_quantity ? 'BUY' : 'SELL');
             const matches = c.matches || [];
 
@@ -7674,26 +7700,29 @@
                   <span class="m-card-sym">${escapeHtml(sym)}</span>
                 </div>
                 <div class="m-card-pnl ${isPos ? 'pos' : 'neg'}">
-                  ${isPos ? '+' : ''}${pc}${netPnl.toFixed(2)}
+                  ${fmtSigned(netPnl, accCurSym())}
                 </div>
               </div>
               <div class="m-card-bot">
-                <div class="m-card-sub ${side.toLowerCase()}">Entry ${qty} @ ${pc}${openPrc.toFixed(decs)}</div>
+                <div class="m-card-sub ${side.toLowerCase()}">Entry ${lotStr} @ ${pc}${openPrc.toFixed(decs)}</div>
                 <div class="m-card-ltp">Exit @ ${pc}${closePrc.toFixed(decs)}</div>
               </div>
               <div class="m-card-meta-row">
-                <span>Gross: ${grossPnl >= 0 ? '+' : ''}${pc}${grossPnl.toFixed(2)} | Chg: ${pc}${cpCharges.toFixed(2)}</span>
+                <span>Gross: ${fmtSigned(grossPnl, accCurSym())} | Chg: ${accCurSym()}${cpCharges.toFixed(2)}</span>
                 <span class="m-card-expand-toggle" data-idx="${idx}">Details ▾</span>
               </div>
               <div class="m-card-fifo-drawer hidden" id="m-fifo-drawer-${idx}">
-                ${matches.length ? matches.map(m => `
+                ${matches.length ? matches.map(m => {
+                  const mPnl = Number(m.gross_pnl || 0);
+                  const mQty = fmtLotOrQty(m.quantity, sym);
+                  return `
                   <div class="m-fifo-item">
-                    <span>${m.quantity} qty @ ${pc}${Number(m.buy_price).toFixed(decs)} ➔ ${pc}${Number(m.sell_price).toFixed(decs)}${(m.entry_fill_id || m.entry_order_id) ? `<br><small style="color:var(--text-dim);font-family:var(--font-mono);">Fill #${escapeHtml(m.entry_fill_id || '—')}➔#${escapeHtml(m.exit_fill_id || '—')} · Ord ${escapeHtml(m.entry_order_id || '—')}</small>` : ''}</span>
-                    <span style="color:${Number(m.gross_pnl||0)>=0?'var(--bull)':'var(--bear)'};font-weight:700;">
-                      ${Number(m.gross_pnl||0)>=0?'+':''}${pc}${Number(m.gross_pnl||0).toFixed(2)}
+                    <span>${mQty} @ ${pc}${Number(m.buy_price).toFixed(decs)} ➔ ${pc}${Number(m.sell_price).toFixed(decs)}${(m.entry_fill_id || m.entry_order_id) ? `<br><small style="color:var(--text-dim);font-family:var(--font-mono);">Fill #${escapeHtml(m.entry_fill_id || '—')}➔#${escapeHtml(m.exit_fill_id || '—')} · Ord ${escapeHtml(m.entry_order_id || '—')}</small>` : ''}</span>
+                    <span style="color:${mPnl >= 0 ? 'var(--bull)' : 'var(--bear)'};font-weight:700;">
+                      ${fmtSigned(mPnl, accCurSym())}
                     </span>
                   </div>
-                `).join('') : '<div class="m-fifo-item">Single execution lot closed</div>'}
+                `;}).join('') : '<div class="m-fifo-item">Single execution lot closed</div>'}
               </div>
             `;
 
@@ -7811,9 +7840,11 @@
         const qMap = data.quotes_by_symbol || {};
         qList.forEach(q => { if (q && q.symbol) qMap[q.symbol] = q; });
 
+        let anyStale = false;
         rowsInfo.forEach(({ symbol, row }) => {
           const q = qMap[symbol] || qMap[String(symbol).toUpperCase()];
           if (!q || !q.ltp || !row.isConnected) return;
+          if (q.is_stale || q.is_fallback) anyStale = true;
           const priceEl = row.querySelector('.m-ti-price');
           const chgEl = row.querySelector('.m-ti-chg');
           const pc = curSym(symbol);
@@ -7821,12 +7852,29 @@
           const ltp = Number(q.ltp);
           const pct = Number(q.change_percent || 0);
           const isPos = pct >= 0;
-          if (priceEl) priceEl.textContent = `${pc}${ltp.toLocaleString(pc === '$' ? 'en-US' : 'en-IN', { minimumFractionDigits: decs, maximumFractionDigits: decs })}`;
+          const locale = (pc === '₹' ? 'en-IN' : 'en-US');
+          if (priceEl) priceEl.textContent = `${pc}${ltp.toLocaleString(locale, { minimumFractionDigits: decs, maximumFractionDigits: decs })}`;
           if (chgEl) {
             chgEl.textContent = `${isPos ? '▲ +' : '▼ '}${pct.toFixed(2)}%`;
             chgEl.className = `m-ti-chg ${isPos ? 'pos' : 'neg'}`;
           }
         });
+
+        // Update Watchlist Feed Status Pill
+        const feedStatus = $('m-watchlist-feed-status');
+        const feedTime = $('m-watchlist-feed-time');
+        if (feedStatus && feedTime) {
+          const nowStr = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          if (anyStale) {
+            feedStatus.className = 'm-feed-status-pill stale';
+            feedStatus.title = 'Some quotes are falling back to cached/simulated data';
+            feedTime.textContent = `Stale Feed (${nowStr})`;
+          } else {
+            feedStatus.className = 'm-feed-status-pill';
+            feedStatus.title = 'Live real-time streaming feed';
+            feedTime.textContent = `Live (${nowStr})`;
+          }
+        }
       } catch (_) {}
     }
 
@@ -7987,11 +8035,42 @@
       if (mBrk) mBrk.textContent = `${curSym()}0.00 (Zero)`;
     }
 
+    let profileLoginTimer = null;
+    let profileLoginRevealed = false;
+
     function updateMobileProfileView() {
       const uname = (currentUser && currentUser.username) || 'trader';
       const loginEl = $('m-profile-login');
-      if (loginEl) {
-        loginEl.textContent = isAdminUser ? `@${uname} (Admin)` : `@${uname}`;
+      const toggleBtn = $('m-btn-toggle-login-mask');
+      if (loginEl && !profileLoginRevealed) {
+        loginEl.textContent = '••••••';
+      }
+      if (toggleBtn && !toggleBtn._boundMaskToggle) {
+        toggleBtn._boundMaskToggle = true;
+        toggleBtn.addEventListener('click', () => {
+          if (!loginEl) return;
+          if (profileLoginTimer) {
+            clearTimeout(profileLoginTimer);
+            profileLoginTimer = null;
+          }
+          profileLoginRevealed = !profileLoginRevealed;
+          if (profileLoginRevealed) {
+            loginEl.textContent = isAdminUser ? `@${uname} (Admin)` : `@${uname}`;
+            toggleBtn.textContent = '🔒';
+            toggleBtn.title = 'Mask handle (auto-hides in 5s)';
+            profileLoginTimer = setTimeout(() => {
+              profileLoginRevealed = false;
+              loginEl.textContent = '••••••';
+              toggleBtn.textContent = '👁';
+              toggleBtn.title = 'Reveal temporarily (auto-hides in 5s)';
+              profileLoginTimer = null;
+            }, 5000);
+          } else {
+            loginEl.textContent = '••••••';
+            toggleBtn.textContent = '👁';
+            toggleBtn.title = 'Reveal temporarily (auto-hides in 5s)';
+          }
+        });
       }
     }
   }
@@ -8090,11 +8169,15 @@
       const menuLbl = $('menu-sound-label');
       const mobIcon = $('m-sound-icon');
       const mobLbl = $('m-sound-label');
+      const mobSwitch = $('m-chimes-switch');
+      const mobRow = $('m-row-sound');
       if (footerBtn) footerBtn.textContent = on ? '🔊 Sound: ON' : '🔇 Sound: OFF';
       if (menuIcon) menuIcon.textContent = on ? '🔊' : '🔇';
       if (menuLbl) menuLbl.textContent = `Trade Chimes & Vibrate: ${on ? 'ON' : 'OFF'}`;
       if (mobIcon) mobIcon.textContent = on ? '🔊' : '🔇';
       if (mobLbl) mobLbl.textContent = `Execution Chimes & Vibrate: ${on ? 'ON' : 'OFF'}`;
+      if (mobSwitch) mobSwitch.classList.toggle('active', !!on);
+      if (mobRow) mobRow.setAttribute('aria-checked', on ? 'true' : 'false');
     }
     function handleToggle() {
       const next = window.NeoSoundFX ? window.NeoSoundFX.toggle() : true;
@@ -9781,22 +9864,23 @@
   }
 
   function setupKillSwitch() {
-    const handleKill = async (btn) => {
-      const confirmed = confirm('🛑 EMERGENCY KILL SWITCH:\n\nThis will instantly:\n1. Liquidate ALL open positions at market.\n2. Cancel ALL pending orders.\n3. Lock order placement.\n\nExecute Emergency Kill Switch?');
-      if (!confirmed) return;
-
+    const fireKillSwitch = async (btn) => {
       if (btn) {
         btn.disabled = true;
         btn.classList.add('engaged');
       }
       try {
+        if (navigator.vibrate) {
+          try { navigator.vibrate([100, 50, 200]); } catch (_) {}
+        }
+        toast('🛑 Engaging Emergency Kill Switch...');
         const res = await fetch('/api/kill-switch', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${getAuthToken()}`,
           },
-          body: JSON.stringify({ reason: 'user_panic', confirm: true })
+          body: JSON.stringify({ reason: 'hold_to_confirm_panic', confirm: true })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || 'Kill switch request failed');
@@ -9812,11 +9896,70 @@
 
     const headerBtn = $('btn-chart-kill-switch');
     if (headerBtn) {
-      headerBtn.addEventListener('click', () => handleKill(headerBtn));
+      let animFrame = null;
+      let holdStartTime = 0;
+      const HOLD_DURATION = 1200; // 1.2s hold-to-confirm
+      const progressEl = $('kill-hold-progress');
+      const labelEl = $('kill-btn-label');
+
+      const startHold = (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        if (headerBtn.disabled || headerBtn.classList.contains('engaged')) return;
+        holdStartTime = Date.now();
+        headerBtn.classList.add('holding');
+        if (labelEl) labelEl.textContent = 'HOLDING...';
+
+        const updateProgress = () => {
+          const elapsed = Date.now() - holdStartTime;
+          const pct = Math.min(100, (elapsed / HOLD_DURATION) * 100);
+          if (progressEl) progressEl.style.width = `${pct}%`;
+          if (elapsed < HOLD_DURATION) {
+            animFrame = requestAnimationFrame(updateProgress);
+          } else {
+            cancelHold(false);
+            if (labelEl) labelEl.textContent = 'TRIGGERED!';
+            fireKillSwitch(headerBtn);
+          }
+        };
+        animFrame = requestAnimationFrame(updateProgress);
+      };
+
+      const cancelHold = (resetLabel = true) => {
+        if (animFrame) {
+          cancelAnimationFrame(animFrame);
+          animFrame = null;
+        }
+        headerBtn.classList.remove('holding');
+        if (progressEl) progressEl.style.width = '0%';
+        if (resetLabel && labelEl && !headerBtn.classList.contains('engaged')) {
+          labelEl.textContent = 'HOLD KILL';
+        }
+      };
+
+      headerBtn.addEventListener('pointerdown', startHold);
+      headerBtn.addEventListener('pointerup', () => cancelHold(true));
+      headerBtn.addEventListener('pointerleave', () => cancelHold(true));
+      headerBtn.addEventListener('pointercancel', () => cancelHold(true));
+      headerBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      headerBtn.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && !holdStartTime) {
+          e.preventDefault();
+          startHold(e);
+        }
+      });
+      headerBtn.addEventListener('keyup', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          cancelHold(true);
+          holdStartTime = 0;
+        }
+      });
     }
+
     const mobileBtn = $('m-btn-kill-switch');
     if (mobileBtn) {
-      mobileBtn.addEventListener('click', () => handleKill(mobileBtn));
+      mobileBtn.addEventListener('click', () => fireKillSwitch(mobileBtn));
     }
   }
 

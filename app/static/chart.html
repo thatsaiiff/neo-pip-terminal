@@ -9,10 +9,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,400..800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/chart.css?v=0.2.3">
-  <link rel="stylesheet" href="/static/option-wheel.css?v=0.2.3">
+  <link rel="stylesheet" href="/static/chart.css?v=0.3.0">
+  <link rel="stylesheet" href="/static/option-wheel.css?v=0.3.0">
+  <link rel="stylesheet" href="/static/liquid-glass.css?v=0.3.0">
 </head>
 <body class="ex-theme-dark">
+  <!-- Animated Liquid Glass Refraction Mesh (behind all panels, never over live candles) -->
+  <div id="liquid-bg-mesh" class="liquid-bg-mesh" aria-hidden="true">
+    <div class="liquid-bg-orb liquid-bg-orb--amber"></div>
+    <div class="liquid-bg-orb liquid-bg-orb--blue"></div>
+    <div class="liquid-bg-orb liquid-bg-orb--green"></div>
+  </div>
   <!-- Top Navigation Header (Exness WebTrading Style) -->
   <header class="ex-header">
     <div class="ex-header-left">
@@ -64,12 +71,6 @@
       <button type="button" id="btn-header-option-wheel" class="ex-tool-btn wheel-tool-btn" title="Open Tactile 3D OptionWheel (React Bits)">
         <span>🎡</span>
         <span>Wheel</span>
-      </button>
-
-      <!-- Emergency HFT Kill Switch -->
-      <button type="button" id="btn-chart-kill-switch" class="ex-kill-switch-pill" title="EMERGENCY KILL SWITCH: Liquidate all open positions & cancel all orders">
-        <span class="kill-icon">🛑</span>
-        <span>KILL SWITCH</span>
       </button>
 
       <!-- Indian ATM option algo (EMA 9/15, premium ATR >14, 1:2.25 RR) -->
@@ -172,6 +173,13 @@
         <span class="timer-dot"></span>
         <span id="session-timer-text">5:00</span>
       </div>
+
+      <!-- Isolated Single Emergency Hold-to-Confirm Kill Switch -->
+      <button type="button" id="btn-chart-kill-switch" class="ex-kill-switch-pill ex-kill-hold-btn" title="Hold 1.2s to trigger Emergency Kill Switch" aria-label="Hold 1.2 seconds to engage Kill Switch">
+        <span class="kill-hold-progress" id="kill-hold-progress" aria-hidden="true"></span>
+        <span class="kill-icon">🛑</span>
+        <span class="kill-lbl" id="kill-btn-label">HOLD KILL</span>
+      </button>
     </div>
   </header>
 
@@ -500,6 +508,11 @@
               </div>
             </div>
             <div id="p1-chart-container" class="chart-canvas-view"></div>
+            <div id="p1-ind-legend" class="pane-ind-legend" aria-label="Chart Indicator Legend">
+              <span class="ind-leg-item"><i class="ind-leg-dot" style="background:#00bcd4;"></i>EMA 9</span>
+              <span class="ind-leg-item"><i class="ind-leg-dot" style="background:#f59e0b;"></i>EMA 21</span>
+              <span class="ind-leg-item"><i class="ind-leg-arrow up">▲</i>Buy / <i class="ind-leg-arrow dn">▼</i>Sell</span>
+            </div>
             <canvas id="p1-vpvr-canvas" class="vpvr-overlay-canvas"></canvas>
             <div id="p1-trade-overlay" class="pane-trade-overlay"></div>
             <button type="button" id="p1-yaxis-plus" class="yaxis-plus-btn hidden" title="Quick Order at hovered price">+</button>
@@ -1129,16 +1142,13 @@
   <!-- ==================== MOBILE EXNESS APP FLOW ==================== -->
 
   <!-- Mobile Bottom Trade Dock (Shown when Chart tab is active on mobile) -->
-  <div class="mobile-trade-dock" id="mobile-trade-dock">
+  <div class="mobile-trade-dock glass-panel" id="mobile-trade-dock">
     <div class="m-dock-controls">
       <label class="m-instant-pill" for="m-instant-toggle" title="Toggle Instant Execution ON/OFF">
         <input type="checkbox" id="m-instant-toggle" checked>
         <span class="ex-switch-mini"></span>
         <span class="m-instant-lbl">⚡ Instant</span>
       </label>
-      <button type="button" id="m-btn-kill-switch" class="m-kill-switch-btn" title="EMERGENCY KILL SWITCH: Liquidate all positions">
-        🛑 KILL
-      </button>
       <div id="m-pending-controls" class="m-pending-controls hidden">
         <div class="m-mode-seg">
           <button type="button" class="m-mode-btn active" data-mode="MKT" id="m-mode-mkt">Market</button>
@@ -1157,7 +1167,9 @@
       <div class="m-dock-lots">
         <span class="m-lots-label">Lots</span>
         <div class="m-lots-ctrl">
-          <input type="number" id="m-lots-val" class="m-lots-val" value="1" min="1" step="1" inputmode="numeric" aria-label="Lots">
+          <button type="button" id="m-btn-lots-minus" class="m-lots-step-btn" aria-label="Decrease lots">−</button>
+          <input type="number" id="m-lots-val" class="m-lots-val" value="1" min="0.01" step="1" inputmode="decimal" aria-label="Lots">
+          <button type="button" id="m-btn-lots-plus" class="m-lots-step-btn" aria-label="Increase lots">+</button>
         </div>
       </div>
 
@@ -1171,19 +1183,19 @@
       <span>•</span>
       <span>Margin: <b id="m-margin-val">₹625.00</b></span>
       <span>•</span>
-      <span class="m-tag-free">Zero Brokerage</span>
+      <span class="m-tag-free" id="m-dock-mode-tag">Paper Sim</span>
     </div>
   </div>
 
   <!-- Mobile Screens Container (Accounts, Trade, Performance, Profile) -->
   <div class="mobile-views-wrapper" id="mobile-views-wrapper">
-    <!-- 1. ACCOUNTS VIEW (Matches Screenshot 1) -->
+    <!-- 1. POSITIONS & ACCOUNTS VIEW -->
     <div class="mobile-screen-view hidden" id="mview-accounts">
       <div class="m-screen-header">
-        <div class="m-header-title">Accounts</div>
+        <div class="m-header-title">Positions</div>
         <div class="m-header-actions">
-          <button type="button" class="m-hdr-icon-btn" id="m-hdr-bell" title="Notifications">🔔</button>
-          <button type="button" class="m-hdr-icon-btn" id="m-hdr-menu" title="Menu">⋮</button>
+          <button type="button" class="m-hdr-icon-btn" id="m-hdr-bell" title="Notifications" aria-label="Notifications">🔔</button>
+          <button type="button" class="m-hdr-icon-btn" id="m-hdr-menu" title="Menu" aria-label="Menu">⋮</button>
         </div>
       </div>
 
@@ -1203,19 +1215,18 @@
         </div>
 
         <!-- Main Account Card -->
-        <div class="m-account-card">
+        <div class="m-account-card liquidGL-surface">
           <div class="m-acc-header">
             <div class="m-acc-name-wrap">
-              <span class="m-acc-name">STANDARD</span>
+              <span class="m-acc-name">PAPER ACCOUNT</span>
               <span class="m-acc-id" id="m-acc-id"># 472963350</span>
             </div>
-            <button type="button" class="m-acc-cog" id="m-btn-acc-settings" title="Kotak Neo Auth &amp; Settings">⚙</button>
+            <button type="button" class="m-acc-cog" id="m-btn-acc-settings" title="Kotak Neo Auth &amp; Settings" aria-label="Account Settings">⚙</button>
           </div>
 
           <div class="m-acc-badges">
-            <span class="m-acc-badge demo" id="m-acc-badge-demo">Demo</span>
+            <span class="m-acc-badge demo" id="m-acc-badge-demo">Paper</span>
             <span class="m-acc-badge kotak-auth admin-only-ctrl hidden" id="m-acc-badge-kotak">Kotak: Not Auth</span>
-            <span class="m-acc-badge">Standard</span>
           </div>
 
           <div class="m-acc-balance-display">
@@ -1294,14 +1305,13 @@
       </div>
     </div>
 
-    <!-- 2. TRADE VIEW (Watchlist & Search, Matches Screenshot 2) -->
+    <!-- 2. WATCHLIST & MARKET QUOTES VIEW -->
     <div class="mobile-screen-view hidden" id="mview-trade">
       <div class="m-screen-header">
-        <div class="m-header-title">Trade</div>
-        <div class="m-header-pill" id="m-trade-acc-pill">
-          <span class="m-pill-demo">Demo</span>
-          <span id="m-trade-pill-bal">₹10,00,000.00</span>
-          <span>⋮</span>
+        <div class="m-header-title">Watchlist</div>
+        <div class="m-feed-status-pill" id="m-watchlist-feed-status" title="Price feed freshness">
+          <span class="m-feed-dot">●</span>
+          <span id="m-watchlist-feed-time">Updated —</span>
         </div>
       </div>
 
@@ -1387,16 +1397,16 @@
 
       <div class="m-screen-scrollable">
         <div class="m-profile-section-title">Account</div>
-        <div class="m-profile-card">
+        <div class="m-profile-card liquidGL-surface">
           <div class="m-profile-row">
             <div class="m-prow-left">
               <span class="m-prow-icon">@</span>
               <div class="m-prow-texts">
                 <span class="m-prow-title">Login</span>
-                <span class="m-prow-sub" id="m-profile-login">guest@pip-terminal</span>
+                <span class="m-prow-sub" id="m-profile-login">••••••</span>
               </div>
             </div>
-            <span class="m-prow-eye">👁</span>
+            <button type="button" id="m-btn-toggle-login-mask" class="m-prow-eye-btn" aria-label="Reveal login handle" title="Reveal temporarily (auto-hides in 5s)">👁</button>
           </div>
 
           <div class="m-profile-row" id="m-row-verification">
@@ -1450,10 +1460,10 @@
             <span class="m-prow-label">Run on Your System (GitHub)</span>
             <span class="m-prow-arrow">›</span>
           </div>
-          <div class="m-profile-clickable-row" id="m-row-sound">
+          <div class="m-profile-clickable-row" id="m-row-sound" role="switch" aria-checked="true">
             <span class="m-prow-icon" id="m-sound-icon">🔊</span>
-            <span class="m-prow-label" id="m-sound-label">Execution Chimes &amp; Vibrate: ON</span>
-            <span class="m-prow-arrow">↻</span>
+            <span class="m-prow-label" id="m-sound-label">Execution Chimes &amp; Vibrate</span>
+            <span class="m-chimes-switch active" id="m-chimes-switch" aria-hidden="true"></span>
           </div>
           <div class="m-profile-clickable-row" id="m-row-legal">
             <span class="m-prow-icon">⚖️</span>
@@ -1472,19 +1482,19 @@
           </div>
         </div>
 
-        <div class="m-profile-section-title">Zero Brokerage Benefits</div>
-        <div class="m-profile-card benefits">
+        <div class="m-profile-section-title">Paper Simulation Features</div>
+        <div class="m-profile-card benefits liquidGL-surface">
           <div class="m-benefit-item">
             <span class="m-benefit-dot"></span>
-            <span>Free Intraday &amp; Delivery F&amp;O Trades on Kotak Neo</span>
+            <span>Simulated Portfolio &amp; Paper Ledger (Zero Real Capital Risk)</span>
           </div>
           <div class="m-benefit-item">
             <span class="m-benefit-dot"></span>
-            <span>Sub-30ms Real-Time Upstox Candlestick Engine</span>
+            <span>Real-Time Candlestick Charts &amp; Watchlist Feed</span>
           </div>
           <div class="m-benefit-item">
             <span class="m-benefit-dot"></span>
-            <span>Auto SL/TP Trailing &amp; Emergency Exit All</span>
+            <span>Auto SL/TP Trailing &amp; Hold-to-Confirm Kill Switch</span>
           </div>
         </div>
       </div>
@@ -1492,7 +1502,7 @@
   </div>
 
   <!-- Mobile Bottom 5-Tab Navigation Bar -->
-  <nav class="mobile-nav-bar" id="mobile-nav-bar" aria-label="Mobile Navigation">
+  <nav class="mobile-nav-bar liquidGL-surface" id="mobile-nav-bar" aria-label="Mobile Navigation">
     <button type="button" class="mobile-nav-item active" data-tab="chart" id="mnav-chart">
       <span class="mnav-icon">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M7 16l4-4 4 4 5-6"/></svg>
@@ -1521,7 +1531,7 @@
       <span class="mnav-icon">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/></svg>
       </span>
-      <span class="mnav-label">More</span>
+      <span class="mnav-label">Profile</span>
     </button>
   </nav>
 
@@ -2435,18 +2445,18 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000</code></pre>
 
   <!-- 5. CHANGE API KEYS MODAL (Upstox Analytics 1-Year & Kotak Consumer Key) -->
   <div id="modal-api-keys" class="ex-modal-backdrop hidden">
-    <div class="ex-modal-card keys-card">
-      <div class="guide-header">
+    <div class="ex-modal-card keys-card liquidGL-surface">
+      <div class="guide-header keys-sticky-header">
         <div class="guide-title-wrap">
           <span class="guide-badge">Security</span>
           <h3>Change API Keys</h3>
         </div>
-        <button type="button" id="btn-close-keys-modal" class="modal-close-btn">✕</button>
+        <button type="button" id="btn-close-keys-modal" class="modal-close-btn keys-close-btn" aria-label="Close API Keys modal">✕</button>
       </div>
 
       <div class="keys-modal-body">
         <p class="keys-prompt-text">
-          <b>Change API key? Sure?</b> Enter your Kotak Neo Consumer Key and Upstox Analytics Key below. All keys are encrypted and stored safely on your instance. Raw keys are never shown in plain text.
+          Enter your Kotak Neo Consumer Key and Upstox Analytics Key below. All keys are encrypted at rest on the server and never exposed in plain text.
         </p>
 
         <div class="keys-status-box" id="keys-status-box">
@@ -2460,47 +2470,42 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000</code></pre>
           </div>
         </div>
 
-        <div class="totp-reg-callout" style="background: rgba(41, 98, 255, 0.1); border: 1px solid rgba(41, 98, 255, 0.3); border-radius: 8px; padding: 12px; margin-bottom: 14px; font-size: 13px; color: #d1d4dc; line-height: 1.4;">
-          <b style="color: #2962ff;">Trade for Real:</b> Register for TOTP at <a href="https://www.kotakneo.com/platform/kotak-neo-trade-api/totp-registration/" target="_blank" rel="noopener noreferrer" style="color: #ffb703; text-decoration: underline; font-weight: 700;">Kotak Neo TOTP Registration</a> and enter your Consumer Key below to execute zero-brokerage live trades from your own Kotak account.
+        <div class="totp-reg-callout admin-only-ctrl hidden" id="keys-live-callout" style="background: rgba(41, 98, 255, 0.12); border: 1px solid rgba(41, 98, 255, 0.35); border-radius: 10px; padding: 12px; margin-bottom: 14px; font-size: 13px; color: #e2e8f0; line-height: 1.45;">
+          <b style="color: #60a5fa;">Kotak Live Setup:</b> Register for TOTP at <a href="https://www.kotakneo.com/platform/kotak-neo-trade-api/totp-registration/" target="_blank" rel="noopener noreferrer" style="color: #fbbf24; text-decoration: underline; font-weight: 700;">Kotak Neo TOTP Registration</a>. Live order routing stays disabled until Kotak auth succeeds.
         </div>
 
         <div class="keys-inputs-wrap">
           <div class="keys-field-group">
             <label for="input-kotak-consumer-key">Kotak Neo Consumer Key</label>
             <div class="masked-input-row">
-              <input type="password" id="input-kotak-consumer-key" placeholder="Enter Consumer Key">
-              <button type="button" class="btn-toggle-mask" data-target="input-kotak-consumer-key">👁</button>
+              <input type="password" id="input-kotak-consumer-key" placeholder="Enter Consumer Key" autocomplete="off">
+              <button type="button" class="btn-toggle-mask" data-target="input-kotak-consumer-key" aria-label="Reveal key temporarily">👁</button>
             </div>
           </div>
 
           <div class="keys-field-group">
             <label for="input-kotak-mobile">Kotak Registered Mobile Number (Optional)</label>
-            <input type="text" id="input-kotak-mobile" placeholder="+91XXXXXXXXXX" style="width:100%; background:#1e222d; border:1px solid #2a2e39; border-radius:6px; color:#fff; padding:8px 12px; font-size:13px;">
+            <input type="text" id="input-kotak-mobile" placeholder="+91XXXXXXXXXX" autocomplete="off">
           </div>
 
           <div class="keys-field-group">
             <label for="input-kotak-ucc">Kotak UCC (Client Code) (Optional)</label>
-            <input type="text" id="input-kotak-ucc" placeholder="e.g. Z1HWY" style="width:100%; background:#1e222d; border:1px solid #2a2e39; border-radius:6px; color:#fff; padding:8px 12px; font-size:13px;">
+            <input type="text" id="input-kotak-ucc" placeholder="e.g. Z1HWY" autocomplete="off">
           </div>
 
           <div class="keys-field-group">
             <label for="input-upstox-analytics-key">Upstox Analytics Key (1-Year Access)</label>
             <div class="masked-input-row">
-              <input type="password" id="input-upstox-analytics-key" placeholder="Enter new Upstox token (or leave blank to keep current)">
-              <button type="button" class="btn-toggle-mask" data-target="input-upstox-analytics-key">👁</button>
+              <input type="password" id="input-upstox-analytics-key" placeholder="Enter new Upstox token" autocomplete="off">
+              <button type="button" class="btn-toggle-mask" data-target="input-upstox-analytics-key" aria-label="Reveal key temporarily">👁</button>
             </div>
           </div>
-
-          <div class="keys-field-group">
-            <label for="input-keys-mpin">Security Confirmation: Kotak MPIN</label>
-            <input type="password" id="input-keys-mpin" maxlength="8" placeholder="Enter your 6-digit MPIN to authorize">
-          </div>
         </div>
+      </div>
 
-        <div class="keys-modal-actions">
-          <button type="button" id="btn-cancel-keys" class="btn-secondary-choice">Cancel</button>
-          <button type="button" id="btn-save-keys-submit" class="btn-owner-submit">Save &amp; Apply API Keys</button>
-        </div>
+      <div class="keys-modal-actions keys-sticky-footer">
+        <button type="button" id="btn-cancel-keys" class="btn-secondary-choice">Cancel</button>
+        <button type="button" id="btn-save-keys-submit" class="btn-owner-submit">Save &amp; Apply API Keys</button>
       </div>
     </div>
   </div>
@@ -2760,11 +2765,14 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000</code></pre>
     <span id="toast-message"></span>
   </div>
 
-  <script src="/static/lightweight-charts.js?v=0.2.3"></script>
-  <script src="/static/trade-sounds.js?v=0.2.3"></script>
-  <script src="/static/chart-indicators.js?v=0.2.3"></script>
-  <script src="/static/chart-drawings.js?v=0.2.3"></script>
-  <script src="/static/option-wheel.js?v=0.2.3"></script>
-  <script src="/static/chart.js?v=0.2.3"></script>
+  <script src="/static/formatters.js?v=0.3.0"></script>
+  <script src="/static/lightweight-charts.js?v=0.3.0"></script>
+  <script src="/static/trade-sounds.js?v=0.3.0"></script>
+  <script src="/static/chart-indicators.js?v=0.3.0"></script>
+  <script src="/static/chart-drawings.js?v=0.3.0"></script>
+  <script src="/static/option-wheel.js?v=0.3.0"></script>
+  <script src="/static/liquidGL.js?v=0.3.0" defer></script>
+  <script src="/static/liquid-glass.js?v=0.3.0" defer></script>
+  <script src="/static/chart.js?v=0.3.0"></script>
 </body>
 </html>
