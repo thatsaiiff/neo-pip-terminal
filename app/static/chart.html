@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,400..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/chart.css?v=0.2.3">
+  <link rel="stylesheet" href="/static/option-wheel.css?v=0.2.3">
 </head>
 <body class="ex-theme-dark">
   <!-- Top Navigation Header (Exness WebTrading Style) -->
@@ -57,6 +58,12 @@
       <button type="button" id="btn-header-opt-chain" class="ex-header-opt-chain-btn" title="Open Real-time Option Chain">
         <span class="chain-icon">📊</span>
         <span><span class="oc-full-lbl">Option </span>Chain</span>
+      </button>
+
+      <!-- React Bits Tactile 3D Option & Timeframe Wheel -->
+      <button type="button" id="btn-header-option-wheel" class="ex-tool-btn wheel-tool-btn" title="Open Tactile 3D OptionWheel (React Bits)">
+        <span>🎡</span>
+        <span>Wheel</span>
       </button>
 
       <!-- Emergency HFT Kill Switch -->
@@ -441,6 +448,11 @@
           <!-- TradingView / Dhan Style Chart & Trading Settings Gear (Screenshot 1, 2, 3) -->
           <button type="button" id="btn-chart-trading-settings" class="ex-toolbar-btn btn-chart-cog" title="TradingView Chart &amp; Trading Settings" aria-label="Chart Settings">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+
+          <!-- React Bits 3D OptionWheel Quick Dial -->
+          <button type="button" id="btn-chart-option-wheel" class="ex-toolbar-btn wheel-tool-btn" title="Open Tactile 3D OptionWheel (React Bits)" style="margin-left: 4px;">
+            🎡 Wheel
           </button>
         </div>
       </div>
@@ -1514,6 +1526,44 @@
   </nav>
 
   <!-- ==================== MODALS ==================== -->
+
+  <!-- React Bits Tactile 3D OptionWheel Modal (Timeframes, Instruments, Strikes & Layouts) -->
+  <div id="modal-option-wheel" class="ex-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wheel-title">
+    <div class="wheel-modal-card">
+      <div class="wheel-modal-header">
+        <div class="wheel-header-title">
+          <h3 id="wheel-title"><span>🎡</span> Tactile 3D OptionWheel</h3>
+          <span class="wheel-tag-reactbits">React Bits</span>
+        </div>
+        <button type="button" id="btn-close-option-wheel" class="modal-close-btn" aria-label="Close Wheel">✕</button>
+      </div>
+
+      <!-- Mode Selector Tabs -->
+      <div class="wheel-mode-tabs" role="tablist">
+        <button type="button" class="wheel-mode-tab active" data-wheel-mode="timeframes" id="wtab-timeframes">⏱️ Timeframes</button>
+        <button type="button" class="wheel-mode-tab" data-wheel-mode="instruments" id="wtab-instruments">📈 Instruments</button>
+        <button type="button" class="wheel-mode-tab" data-wheel-mode="strikes" id="wtab-strikes">🎯 Option Strikes</button>
+        <button type="button" class="wheel-mode-tab" data-wheel-mode="layouts" id="wtab-layouts">🎛️ Chart Layout</button>
+      </div>
+
+      <!-- Wheel Stage with Dynamic 3D Reticle -->
+      <div class="wheel-stage-container">
+        <div class="wheel-reticle-bar">
+          <div class="wheel-reticle-indicator"></div>
+        </div>
+        <div id="option-wheel-mount" class="wheel-target-mount"></div>
+      </div>
+
+      <!-- Footer Action & Status -->
+      <div class="wheel-footer-bar">
+        <div class="wheel-status-text">
+          <span>Active Selection:</span>
+          <strong id="wheel-status-val">1m</strong>
+        </div>
+        <button type="button" id="btn-wheel-apply-done" class="wheel-btn-close">Done &amp; View Chart</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 1. AUTHENTICATION & SIGN-IN / SIGN-UP MODAL (Strict User ID + Password, Isolated Per-User Accounts) -->
   <div id="modal-gatekeeper" class="ex-modal-backdrop hidden">
@@ -2714,6 +2764,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000</code></pre>
   <script src="/static/trade-sounds.js?v=0.2.3"></script>
   <script src="/static/chart-indicators.js?v=0.2.3"></script>
   <script src="/static/chart-drawings.js?v=0.2.3"></script>
+  <script src="/static/option-wheel.js?v=0.2.3"></script>
   <script src="/static/chart.js?v=0.2.3"></script>
 </body>
 </html>

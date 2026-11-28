@@ -106,6 +106,7 @@
       'order-window-modal',
       'modal-paper-wallet',
       'modal-legal-disclaimer',
+      'modal-option-wheel',
     ].forEach(id => {
       if (id !== exceptId && $(id)) $(id).classList.add('hidden');
     });
@@ -6258,6 +6259,139 @@
     if (closeBtn) closeBtn.addEventListener('click', closeGuide);
   }
 
+  // --- Tactile 3D OptionWheel (React Bits Integration) ---
+  function setupOptionWheelModal() {
+    const modal = $('modal-option-wheel');
+    const btnHeader = $('btn-header-option-wheel');
+    const btnChart = $('btn-chart-option-wheel');
+    const btnClose = $('btn-close-option-wheel');
+    const btnDone = $('btn-wheel-apply-done');
+    const mount = $('option-wheel-mount');
+    const statusVal = $('wheel-status-val');
+    const tabBtns = document.querySelectorAll('.wheel-mode-tab');
+
+    if (!modal || !mount) return;
+
+    let wheel = null;
+    let currentMode = 'timeframes';
+
+    const WHEEL_DATA = {
+      timeframes: {
+        items: ['1s', '5s', '15s', '1m', '3m', '5m', '15m', '30m', '1h', '4h', '1D', '1W'],
+        getSelectedIndex: () => {
+          const ap = getActivePane();
+          const curTf = ap.tf || '1m';
+          const idx = WHEEL_DATA.timeframes.items.indexOf(curTf);
+          return idx >= 0 ? idx : 3;
+        },
+        onSelect: (idx, item) => {
+          if (typeof applyTimeframe === 'function') applyTimeframe(item);
+          if (statusVal) statusVal.textContent = `${item} · Active Timeframe`;
+        }
+      },
+      instruments: {
+        items: ['NIFTY', 'BANKNIFTY', 'FINNIFTY', 'SENSEX', 'EURUSD', 'GBPUSD', 'USDJPY', 'XAUUSD', 'BTCUSD', 'ETHUSD'],
+        getSelectedIndex: () => {
+          const ap = getActivePane();
+          const cur = String(ap.sym || '').toUpperCase();
+          const idx = WHEEL_DATA.instruments.items.findIndex(s => s === cur || cur.includes(s));
+          return idx >= 0 ? idx : 0;
+        },
+        onSelect: (idx, item) => {
+          if (typeof openSymbolInPane === 'function') {
+            openSymbolInPane(activePaneIdx, item);
+          }
+          if (statusVal) statusVal.textContent = `${item} · Chart Switched`;
+        }
+      },
+      strikes: {
+        items: ['ATM Strike', 'ITM Call (+1)', 'ITM Call (+2)', 'ITM Call (+3)', 'OTM Call (-1)', 'ITM Put (+1)', 'ITM Put (+2)', 'OTM Put (-1)'],
+        getSelectedIndex: () => 0,
+        onSelect: (idx, item) => {
+          if (item.includes('Call')) {
+            if (typeof switchToAtmOptionSplit === 'function') switchToAtmOptionSplit('CE');
+          } else if (item.includes('Put')) {
+            if (typeof switchToAtmOptionSplit === 'function') switchToAtmOptionSplit('PE');
+          } else {
+            if (typeof switchToAtmOptionSplit === 'function') switchToAtmOptionSplit('CE');
+          }
+          if (statusVal) statusVal.textContent = `${item} · Option Split Active`;
+        }
+      },
+      layouts: {
+        items: ['1 Chart (Standard)', '2 Split (Dual View)', '3 Tri-Pane (Master Pro)'],
+        getSelectedIndex: () => Math.max(0, Math.min(2, activeLayout - 1)),
+        onSelect: (idx, item) => {
+          if (typeof setLayout === 'function') setLayout(idx + 1);
+          if (statusVal) statusVal.textContent = `${item} · Layout Active`;
+        }
+      }
+    };
+
+    function initOrUpdateWheel(mode) {
+      currentMode = mode;
+      const data = WHEEL_DATA[mode] || WHEEL_DATA.timeframes;
+      const selIdx = data.getSelectedIndex();
+
+      tabBtns.forEach(b => b.classList.toggle('active', b.dataset.wheelMode === mode));
+
+      if (!wheel) {
+        if (typeof window.createOptionWheel === 'function') {
+          wheel = window.createOptionWheel(mount, {
+            items: data.items,
+            defaultSelected: selIdx,
+            textColor: '#94a3b8',
+            activeColor: '#ffffff',
+            side: 'left',
+            fontSize: window.innerWidth <= 768 ? 1.7 : 2.2,
+            spacing: 1.35,
+            curve: 1.05,
+            tilt: 6.5,
+            blur: 1.8,
+            fade: 0.28,
+            smoothing: 180,
+            inset: window.innerWidth <= 768 ? 32 : 55,
+            onChange: (idx, item) => {
+              const activeData = WHEEL_DATA[currentMode];
+              if (activeData && activeData.onSelect) activeData.onSelect(idx, item);
+            }
+          });
+        }
+      } else {
+        wheel.setItems(data.items, selIdx);
+      }
+
+      if (statusVal) statusVal.textContent = data.items[selIdx] || '';
+    }
+
+    function openModal() {
+      closeAllOverlays('modal-option-wheel');
+      modal.classList.remove('hidden');
+      initOrUpdateWheel(currentMode);
+    }
+
+    function closeModal() {
+      modal.classList.add('hidden');
+    }
+
+    if (btnHeader) btnHeader.addEventListener('click', openModal);
+    if (btnChart) btnChart.addEventListener('click', openModal);
+    if (btnClose) btnClose.addEventListener('click', closeModal);
+    if (btnDone) btnDone.addEventListener('click', closeModal);
+    modal.addEventListener('click', e => {
+      if (e.target === modal) closeModal();
+    });
+
+    tabBtns.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const mode = tab.dataset.wheelMode;
+        if (mode) initOrUpdateWheel(mode);
+      });
+    });
+
+    window.openOptionWheelModal = openModal;
+  }
+
   // --- Paper Wallet Deposit / Withdraw Modal (Desktop & Mobile) ---
   function setupPaperWalletModal() {
     const modal = $('modal-paper-wallet');
@@ -9709,6 +9843,7 @@
     setupAdminModals();
     setupGatekeeper();
     setupGuideModal();
+    setupOptionWheelModal();
     setupPaperWalletModal();
     setupLegalModal();
     setupSoundControls();

@@ -1,0 +1,265 @@
+/* ==========================================================================
+   OptionWheel — React Bits Component & Modern Trading Wheel Drawer
+   ========================================================================== */
+
+.option-wheel {
+  --ow-text-color: #94a3b8;
+  --ow-active-color: #ffffff;
+  --ow-font-size: 2.2rem;
+  --ow-inset: 50px;
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  outline: none;
+}
+
+.option-wheel--dragging {
+  cursor: grabbing;
+}
+
+/* Each option is absolutely centered, then offset along the curve by the
+   rAF loop through transform/opacity/filter, so everything stays in step. */
+.option-wheel__item {
+  position: absolute;
+  top: 50%;
+  left: var(--ow-inset);
+  white-space: nowrap;
+  font-size: var(--ow-font-size);
+  font-family: var(--font-mono, 'DM Mono', monospace);
+  line-height: 1;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  transform-origin: left center;
+  cursor: pointer;
+  will-change: transform, opacity, filter;
+  /* Fallback color for legacy engines, followed by modern dynamic color-mix */
+  color: var(--ow-text-color);
+  color: color-mix(in srgb, var(--ow-active-color) calc(var(--ow-p, 0) * 100%), var(--ow-text-color));
+  transition: text-shadow 0.15s ease;
+}
+
+.option-wheel--right .option-wheel__item {
+  left: auto;
+  right: var(--ow-inset);
+  transform-origin: right center;
+}
+
+.option-wheel__item--selected {
+  font-weight: 700;
+  text-shadow: 0 0 24px rgba(255, 255, 255, 0.55), 0 0 8px rgba(0, 176, 116, 0.45);
+}
+
+/* ==========================================================================
+   Tactile Wheel Modal & Floating Drawer UI
+   ========================================================================== */
+.wheel-modal-card {
+  width: 540px;
+  max-width: 94vw;
+  background: rgba(15, 20, 29, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.wheel-modal-header {
+  padding: 16px 20px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.wheel-header-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wheel-header-title h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wheel-tag-reactbits {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(0, 176, 116, 0.16);
+  color: #2ee59d;
+  border: 1px solid rgba(0, 176, 116, 0.35);
+}
+
+.wheel-mode-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 18px;
+  background: rgba(10, 13, 19, 0.85);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.wheel-mode-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.wheel-mode-tab {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #94a3b8;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.wheel-mode-tab:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.wheel-mode-tab.active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+/* Wheel Canvas Stage with Reticle Highlight */
+.wheel-stage-container {
+  position: relative;
+  height: 320px;
+  width: 100%;
+  background: radial-gradient(circle at 35% 50%, rgba(30, 41, 59, 0.35) 0%, rgba(10, 14, 20, 0.85) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Center Horizontal Focus Indicator Reticle */
+.wheel-reticle-bar {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 48px;
+  transform: translateY(-50%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0%, rgba(0, 176, 116, 0.12) 30%, rgba(0, 176, 116, 0.04) 75%, transparent 100%);
+  border-top: 1px solid rgba(0, 176, 116, 0.35);
+  border-bottom: 1px solid rgba(0, 176, 116, 0.35);
+  pointer-events: none;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  padding-left: 18px;
+}
+
+.wheel-reticle-indicator {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2ee59d;
+  box-shadow: 0 0 10px #2ee59d;
+}
+
+.wheel-target-mount {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+}
+
+/* Footer / Action row */
+.wheel-footer-bar {
+  padding: 12px 18px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(12, 16, 23, 0.95);
+}
+
+.wheel-status-text {
+  font-size: 12px;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wheel-status-text strong {
+  color: #ffffff;
+  font-family: var(--font-mono, monospace);
+  font-size: 13px;
+}
+
+.wheel-btn-close {
+  appearance: none;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.wheel-btn-close:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+/* Topbar Wheel Button */
+.wheel-tool-btn {
+  background: linear-gradient(135deg, rgba(0, 176, 116, 0.18), rgba(41, 98, 255, 0.18));
+  border: 1px solid rgba(0, 176, 116, 0.45) !important;
+  color: #38ef7d !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em;
+  gap: 5px;
+}
+
+.wheel-tool-btn:hover {
+  background: linear-gradient(135deg, rgba(0, 176, 116, 0.28), rgba(41, 98, 255, 0.28));
+  border-color: rgba(0, 176, 116, 0.7) !important;
+  color: #ffffff !important;
+}
+
+@media (max-width: 768px) {
+  .wheel-modal-card {
+    width: 100%;
+    border-radius: 18px 18px 0 0;
+    max-height: 85vh;
+  }
+  .wheel-stage-container {
+    height: 280px;
+  }
+  .option-wheel {
+    --ow-font-size: 1.8rem;
+    --ow-inset: 32px;
+  }
+}
