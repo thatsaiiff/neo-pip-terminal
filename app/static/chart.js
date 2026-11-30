@@ -1268,18 +1268,33 @@
       width: initW,
       height: initH,
       layout: {
-        background: { type: 'solid', color: '#0e1117' },
-        textColor: '#8b95a5',
-        fontFamily: "'DM Sans', 'Trebuchet MS', -apple-system, Roboto, sans-serif",
+        background: { type: 'solid', color: '#0b0f17' },
+        textColor: '#94a3b8',
+        fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       },
       grid: {
-        vertLines: { color: 'rgba(255, 255, 255, 0.04)' },
-        horzLines: { color: 'rgba(255, 255, 255, 0.04)' },
+        vertLines: { color: 'rgba(255, 255, 255, 0.035)' },
+        horzLines: { color: 'rgba(255, 255, 255, 0.035)' },
       },
       crosshair: {
         mode: LightweightCharts.CrosshairMode.Normal,
-        vertLine: { color: '#ffb703', width: 1, style: 3 },
-        horzLine: { color: '#ffb703', width: 1, style: 3 },
+        vertLine: { color: 'rgba(148, 163, 184, 0.45)', width: 1, style: 3 },
+        horzLine: { color: 'rgba(148, 163, 184, 0.45)', width: 1, style: 3 },
+      },
+      kineticScroll: {
+        touch: true,
+        mouse: true,
+      },
+      handleScroll: {
+        mouseWheel: true,
+        pressedMouseMove: true,
+        horzTouchDrag: true,
+        vertTouchDrag: true,
+      },
+      handleScale: {
+        axisPressedMouseMove: true,
+        mouseWheel: true,
+        pinch: true,
       },
       rightPriceScale: {
         borderColor: '#202735',
@@ -2479,14 +2494,24 @@
 
       const tokenEnc = encodeURIComponent(pane.token || '');
       const symEnc = encodeURIComponent(pane.sym);
-      const reqDays = Math.max(1, Math.min(Number(pane.rangeDays || 5), 365));
-      const stepSec = TF_SECONDS_MAP[String(pane.tf || '1m').toLowerCase()] || 60;
+      const tfLower = String(pane.tf || '1m').toLowerCase();
+      const fastIntraday = ['5s', '15s', '1m', '2m', '3m', '5m'].includes(tfLower);
+      const defaultDays = fastIntraday ? 2 : 5;
+      const reqDays = Math.max(1, Math.min(Number(pane.rangeDays || defaultDays), 365));
+      const stepSec = TF_SECONDS_MAP[tfLower] || 60;
       const curBucket = Math.floor(Date.now() / (stepSec * 1000));
       const cacheKey = `${String(pane.sym || '').toUpperCase()}|${pane.tf}|${reqDays}`;
       const cached = !silent ? _candleClientCache.get(cacheKey) : null;
-      if (cached && (Date.now() - cached.ts) < 2500 && cached.bucket === curBucket) {
-        renderCandlesIntoPane(pane, cached.data, reqId, opts);
-        return;
+      if (cached && cached.data) {
+        const ageMs = Date.now() - cached.ts;
+        if (ageMs < 2500 && cached.bucket === curBucket) {
+          renderCandlesIntoPane(pane, cached.data, reqId, opts);
+          return;
+        }
+        // Stale-while-revalidate: render cached candles in 0ms, then refresh in background
+        if (ageMs < 600000) {
+          renderCandlesIntoPane(pane, cached.data, reqId, { ...opts, silent: true });
+        }
       }
 
       const url = `/api/chart/candles?symbol=${symEnc}&token=${tokenEnc}&interval=${encodeURIComponent(pane.tf)}&days=${reqDays}`;

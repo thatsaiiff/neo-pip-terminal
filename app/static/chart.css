@@ -21,8 +21,8 @@
   --ex-buy-hover: #1976d2;
   --bull: #00b074;
   --bear: #ff4757;
-  --font-sans: 'DM Sans', 'Trebuchet MS', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 * {
@@ -8126,6 +8126,78 @@ tr.closed-row-clickable {
   background: rgba(14, 18, 28, 0.78);
   backdrop-filter: blur(22px) saturate(175%);
   -webkit-backdrop-filter: blur(22px) saturate(175%);
+}
+
+/* ==================== UNIFIED NEW-GEN MONOCHROME LIQUID GLASS BUTTONS ==================== */
+.ex-header .ex-market-pill,
+.ex-header .ex-admin-pill,
+.ex-header .ex-header-opt-chain-btn,
+.ex-header .ex-algo-pill,
+.ex-header .ex-tv-pill,
+.ex-header .ex-btn-guide,
+.ex-header .ex-icon-btn,
+.ex-header .ex-account-btn,
+.ex-chart-topbar .ex-toolbar-btn {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #f1f5f9 !important;
+  font-family: var(--font-sans);
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+  border-radius: 9px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms cubic-bezier(0.16, 1, 0.3, 1), transform 140ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.ex-header .ex-market-pill:hover,
+.ex-header .ex-admin-pill:hover,
+.ex-header .ex-header-opt-chain-btn:hover,
+.ex-header .ex-algo-pill:hover,
+.ex-header .ex-tv-pill:hover,
+.ex-header .ex-btn-guide:hover,
+.ex-header .ex-icon-btn:hover,
+.ex-header .ex-account-btn:hover,
+.ex-chart-topbar .ex-toolbar-btn:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
+}
+
+.ex-header .ex-algo-pill.running,
+.ex-header .ex-tv-pill.tv-active {
+  background: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(52, 211, 153, 0.4) !important;
+  color: #6ee7b7 !important;
+}
+
+.ex-header .ex-kill-switch-pill {
+  background: rgba(239, 68, 68, 0.14) !important;
+  border: 1px solid rgba(248, 113, 113, 0.38) !important;
+  color: #fca5a5 !important;
+  font-weight: 700 !important;
+  border-radius: 9px !important;
+}
+
+.ex-header .ex-account-btn {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ex-header .ex-acc-balance {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: #f8fafc !important;
+}
+
+/* 60fps GPU-isolated chart canvas (no backdrop-filter overhead on live candles) */
+.chart-canvas-view {
+  contain: layout paint size;
+  will-change: transform;
 }
 
 
