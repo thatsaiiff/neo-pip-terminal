@@ -13,6 +13,14 @@
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         return true;
       }
+      // On touch/mobile devices, native CSS backdrop-filter Liquid Glass is hardware-accelerated
+      // and never risks WebGL/html2canvas overlays intercepting bottom-nav or dock taps.
+      if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+        return true;
+      }
+      if (window.innerWidth <= 960) {
+        return true;
+      }
       if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) {
         return true;
       }

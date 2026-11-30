@@ -58,11 +58,13 @@ body.ex-theme-dark {
   touch-action: pan-x pan-y;
 }
 
-/* ==================== 1. TOP HEADER (Exness Style) ==================== */
+/* ==================== 1. TOP HEADER (Minimalistic Liquid Glass Style) ==================== */
 .ex-header {
   height: 46px;
-  background: var(--bg-header);
-  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(12, 16, 26, 0.78);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -79,12 +81,13 @@ body.ex-theme-dark {
   gap: 8px;
   flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
 }
 
 .ex-header-right {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   flex: 0 0 auto;
   min-width: 0;
 }
@@ -95,6 +98,7 @@ body.ex-theme-dark {
   gap: 6px;
   text-decoration: none;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .ex-logo-mark {
@@ -1031,24 +1035,36 @@ body.ex-theme-dark {
 }
 
 .chart-pane.active {
-  box-shadow: inset 0 0 0 1.5px var(--accent-gold);
+  box-shadow: none;
+}
+.chart-grid-2 .chart-pane.active,
+.chart-grid-3 .chart-pane.active {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 .chart-pane.active .pane-header {
-  background: rgba(255, 183, 3, 0.08);
-  border-bottom-color: rgba(255, 183, 3, 0.25);
+  background: transparent;
+  border-bottom-color: transparent;
 }
 
+/* Overlaid TradingView-style transparent chart HUD (no opaque top bar) */
 .pane-header {
-  height: 26px;
-  background: rgba(18, 22, 28, 0.85);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  right: 76px;
+  z-index: 12;
+  height: auto;
+  background: transparent;
+  border-bottom: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 8px;
-  font-size: 11px;
-  flex-shrink: 0;
-  cursor: pointer;
+  justify-content: flex-start;
+  gap: 4px 10px;
+  padding: 2px 4px;
+  font-size: 12px;
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
 }
 
 .pane-title-wrap {
@@ -3116,24 +3132,31 @@ body.ex-theme-dark {
   }
 
   .pane-header {
-    height: 24px;
-    padding: 0 8px;
+    top: 6px;
+    left: 8px;
+    right: 68px;
+    height: auto;
+    padding: 0 4px;
   }
 
   .pane-quote-pill {
     display: none;
   }
 
-  /* --- Mobile Trade Dock (Chart View Bottom) --- */
+  /* --- Mobile Trade Dock (Chart View Bottom Floating Glass) --- */
   .mobile-trade-dock {
     position: fixed;
-    bottom: 56px;
-    left: 0;
-    right: 0;
-    height: 102px;
-    background: #131722;
-    border-top: 1px solid #202735;
-    padding: 6px 10px 6px;
+    bottom: calc(64px + env(safe-area-inset-bottom, 6px));
+    left: 10px;
+    right: 10px;
+    height: 100px;
+    background: rgba(16, 22, 34, 0.78);
+    backdrop-filter: blur(26px) saturate(185%);
+    -webkit-backdrop-filter: blur(26px) saturate(185%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 20px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 10px 28px rgba(0, 0, 0, 0.5);
+    padding: 6px 10px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -4335,39 +4358,51 @@ body.ex-theme-dark {
     background: var(--bull);
   }
 
-  /* --- Fixed Mobile Bottom Navigation Bar (5 Items) --- */
+  /* --- Fixed Mobile Bottom Navigation Bar (Floating iOS Liquid Glass Pill) --- */
   .mobile-nav-bar {
     position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 56px;
-    background: #0e1117;
-    border-top: 1px solid #202735;
+    bottom: max(6px, env(safe-area-inset-bottom, 6px));
+    left: 10px;
+    right: 10px;
+    height: 54px;
+    background: linear-gradient(180deg, rgba(28, 36, 54, 0.76) 0%, rgba(14, 18, 28, 0.84) 100%);
+    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 27px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.26),
+      0 12px 32px rgba(0, 0, 0, 0.55);
     display: flex;
     justify-content: space-around;
     align-items: center;
-    z-index: 500;
-    padding-bottom: env(safe-area-inset-bottom, 0);
+    z-index: 600;
+    padding: 0 6px;
   }
 
   .mobile-nav-item {
     flex: 1;
+    min-height: 44px;
+    position: relative;
+    z-index: 5;
+    pointer-events: auto;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 2px;
     background: transparent;
     border: none;
-    color: #6c788d;
+    border-radius: 20px;
+    color: #94a3b8;
     cursor: pointer;
-    padding: 6px 0;
-    transition: color 0.15s ease;
+    padding: 4px 0;
+    transition: color 0.15s ease, background-color 0.15s ease;
   }
 
   .mobile-nav-item.active {
-    color: var(--accent-gold);
+    color: #fbbf24;
+    background: rgba(255, 255, 255, 0.08);
   }
 
   .mnav-icon svg {
@@ -6791,16 +6826,21 @@ tr.closed-row-clickable {
   color: #ffffff;
 }
 
-/* Floating TradingView / Dhan Style Instant Buy/Sell Dock on Chart Canvas (Screenshot 4, 5) */
+/* Floating TradingView / Dhan Style Instant Buy/Sell Dock on Chart Canvas */
 .tv-floating-order-dock {
   position: absolute;
-  top: 10px;
-  left: 12px;
+  top: 44px;
+  left: 10px;
   z-index: 35;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  background: rgba(14, 17, 23, 0.92);
+  background: rgba(16, 22, 34, 0.72);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 24px rgba(0, 0, 0, 0.4);
   border: 1px solid #232b3b;
   border-radius: 8px;
   padding: 4px;
@@ -8059,6 +8099,33 @@ tr.closed-row-clickable {
 .m-feed-status-pill.stale {
   border-color: rgba(245, 158, 11, 0.3);
   color: #fbbf24;
+}
+
+/* Tablet & Compact Desktop Header Guard (prevents left/right pill collision) */
+@media (max-width: 1200px) {
+  .oc-full-lbl,
+  .adm-full-lbl,
+  .ex-logo-name {
+    display: none;
+  }
+  .ex-header-sep {
+    display: none;
+  }
+  .ex-tv-pill {
+    padding: 4px 7px;
+  }
+  #engine-pill-status {
+    display: none;
+  }
+}
+
+/* Ensure floating order panel & bottom ledger also carry crisp Liquid Glass */
+.ex-order-panel,
+.ex-bottom-ledger,
+.ex-drawer {
+  background: rgba(14, 18, 28, 0.78);
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
 }
 
 
