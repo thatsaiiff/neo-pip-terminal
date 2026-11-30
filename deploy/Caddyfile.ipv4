@@ -11,20 +11,17 @@
 
 	encode zstd gzip
 
-	header {
-		X-Content-Type-Options "nosniff"
-		Referrer-Policy "no-referrer"
-		X-Frame-Options "DENY"
-		Permissions-Policy "camera=(), microphone=(), geolocation=()"
-	}
-
 	route {
 		@disabled_terminal path /api/terminal/ws /api/terminal/ws/*
 		respond @disabled_terminal "Not found" 404
 
 		@api path /api/*
 		handle @api {
-			reverse_proxy neo-pip-backend:8000
+			reverse_proxy neo-pip-backend:8000 {
+				header_down -X-Frame-Options
+				header_down -X-Content-Type-Options
+				header_down -Referrer-Policy
+			}
 		}
 		respond "Not found" 404
 	}

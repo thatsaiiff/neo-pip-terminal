@@ -1,0 +1,50 @@
+services:
+  neo-pip-backend:
+    build: .
+    image: neo-pip-backend:latest
+    container_name: neo-pip-backend
+    restart: always
+    env_file:
+      - .env
+    environment:
+      - CLOUD_DEPLOYMENT=true
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - neo-pip-network
+
+  neo-pip-caddy:
+    image: caddy:2.11.9-alpine
+    container_name: neo-pip-caddy
+    restart: always
+    depends_on:
+      neo-pip-backend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile.ipv4:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - neo-pip-network
+
+networks:
+  neo-pip-network:
+    external: true
+    name: neo-pip-network
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -151,6 +151,8 @@ def db() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode = WAL;")
+    conn.execute("PRAGMA synchronous = NORMAL;")
+    conn.execute("PRAGMA busy_timeout = 5000;")
     conn.execute("PRAGMA foreign_keys = ON;")
     return conn
 
@@ -3757,6 +3759,14 @@ def place_order(
     neo_session: str | None = Cookie(default=None),
 ):
     ctx = _get_user_context(x_owner_token, authorization, neo_session, market=market, require_auth=True)
+    acc_key = str(ctx.get("account_id") or ctx.get("username") or "anon")
+    if not os.getenv("PYTEST_CURRENT_TEST"):
+        if not check_rate_limit(f"orders_{acc_key}", max_calls=60, window_seconds=60.0):
+            raise HTTPException(status_code=429, detail="Order rate limit exceeded (max 60/min). Slow down.")
+    if float(payload.quantity or 0) <= 0:
+        raise HTTPException(status_code=400, detail="Order quantity must be greater than zero.")
+    if payload.price is not None and float(payload.price) < 0:
+        raise HTTPException(status_code=400, detail="Order price cannot be negative.")
     if is_kill_switch_engaged(ctx.get("account_id", "")):
         raise HTTPException(
             status_code=423,
@@ -3771,6 +3781,20 @@ def place_order(
     # Admin in live deployment must authenticate Kotak Neo first (TOTP & MPIN) to send real orders
     if ctx["authenticated"] and ctx["is_admin"] and LIVE_TRADING_ENABLED and not neo_authenticated and not os.getenv("PYTEST_CURRENT_TEST"):
         raise HTTPException(status_code=401, detail="Connect Kotak Neo (TOTP & MPIN) first to place live orders, or switch to Forex paper mode.")
+
+    # Stale-feed circuit breaker for live Kotak order routing
+    if ctx["authenticated"] and ctx["is_admin"] and LIVE_TRADING_ENABLED and neo_authenticated and not os.getenv("PYTEST_CURRENT_TEST"):
+        try:
+            q_live = _get_live_quote_data(payload.symbol, payload.instrument_token or "")
+            if isinstance(q_live, dict) and (q_live.get("is_stale") or q_live.get("is_fallback")):
+                raise HTTPException(
+                    status_code=503,
+                    detail="Stale-feed circuit breaker: live quote is delayed or in fallback mode. Live order blocked for safety."
+                )
+        except HTTPException:
+            raise
+        except Exception:
+            pass
 
     # Never run two order submissions concurrently; return 409 rather than queueing a second click.
     if not order_submit_lock.acquire(blocking=False):

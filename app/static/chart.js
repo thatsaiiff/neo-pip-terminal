@@ -980,18 +980,26 @@
       headers['X-Owner-Token'] = savedTok;
       headers['Authorization'] = `Bearer ${savedTok}`;
     }
-    const res = await fetch(path, {
-      cache: 'no-store',
-      credentials: 'same-origin',
-      headers,
-      ...options,
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const detailStr = String(data.detail || '');
-      throw new Error(detailStr || `HTTP ${res.status}`);
+    const timeoutMs = Number(options.timeoutMs || 15000);
+    const controller = !options.signal ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(new Error('Request timed out')), timeoutMs) : null;
+    try {
+      const res = await fetch(path, {
+        cache: 'no-store',
+        credentials: 'same-origin',
+        headers,
+        signal: options.signal || (controller ? controller.signal : undefined),
+        ...options,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const detailStr = String(data.detail || '');
+        throw new Error(detailStr || `HTTP ${res.status}`);
+      }
+      return data;
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-    return data;
   }
 
   // Activity tracking for 5-minute inactivity timeout
@@ -9201,23 +9209,44 @@
       });
     }
 
+    let searchAbortCtrl = null;
+    let searchSeq = 0;
+
     async function executeSearch(query) {
       const q = String(query || '').trim();
       if (!q) {
         renderDefaultPopularSymbols();
         return;
       }
+      const seq = ++searchSeq;
+      if (searchAbortCtrl) {
+        try { searchAbortCtrl.abort(); } catch (_) {}
+      }
+      searchAbortCtrl = new AbortController();
       if (resultsContainer) {
         resultsContainer.innerHTML = '<div class="tv-ss-hint">Searching Upstox live instruments…</div>';
       }
       try {
-        const mkt = activeFilter === 'forex' ? 'forex' : currentMarketMode;
-        const res = await api(`/api/chart/search?q=${encodeURIComponent(q)}&market=${encodeURIComponent(mkt)}`);
+        let mkt = currentMarketMode;
+        if (activeFilter === 'forex') {
+          mkt = 'forex';
+        } else if (['stocks', 'options', 'futures', 'indices'].includes(activeFilter)) {
+          mkt = 'indian';
+        } else if (activeFilter === 'all' && /^\d{3,6}|NIFTY|BANKNIFTY|SENSEX|FINNIFTY|RELIANCE|TCS|HDFC|ICICI|INFY|SBIN/i.test(q)) {
+          mkt = 'indian';
+        }
+        const res = await api(`/api/chart/search?q=${encodeURIComponent(q)}&market=${encodeURIComponent(mkt)}`, {
+          signal: searchAbortCtrl.signal,
+          timeoutMs: 10000,
+        });
+        if (seq !== searchSeq) return;
         const items = (res && (res.results || res.symbols || res.data)) || (Array.isArray(res) ? res : []);
         renderResults(items);
       } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        if (seq !== searchSeq) return;
         if (resultsContainer) {
-          resultsContainer.innerHTML = `<div class="tv-ss-hint error">Search error: ${escapeHtml(err.message)}</div>`;
+          resultsContainer.innerHTML = `<div class="tv-ss-hint error">Search error: ${escapeHtml(err.message || 'Request failed')}</div>`;
         }
       }
     }
@@ -9227,10 +9256,12 @@
       if (!pane) return;
       const sym = item.symbol || item.tradingsymbol;
       const ikey = item.instrument_key || item.token || '';
+      const seg = item.segment || (ikey.split('|')[0] || 'NSE');
+      const lotSize = Number(item.lot_size || 0);
 
       pane.sym = sym;
       pane.token = ikey;
-      if (ikey) registerSymbolMeta(sym, { instrument_key: ikey });
+      if (ikey || lotSize) registerSymbolMeta(sym, { instrument_key: ikey, lotSize, segment: seg });
 
       closeModal();
       updatePillFromActivePane();
@@ -9239,18 +9270,14 @@
       const pSym = $(`p${pane.idx + 1}-sym`);
       if (pSym) pSym.textContent = sym;
 
-      // Update or add tab in top symbol tab bar
-      if (typeof addNewTab === 'function' && pane.idx === 0) {
-        addNewTab(sym, ikey, item.segment || (ikey.split('|')[0] || 'NSE'));
+      // Update or add tab in top symbol tab bar (addSymbolTab also loads candles & subscribes socket)
+      if (typeof addSymbolTab === 'function' && pane.idx === 0) {
+        addSymbolTab(sym, ikey, lotSize, seg);
       } else {
         toast(`Loading ${sym} (${ikey || 'Upstox'})...`);
         loadCandles(pane);
         subscribeChartQuoteSocket(true);
       }
-
-      toast(`Loading ${sym} (${ikey || 'Upstox'})...`);
-      loadCandles(pane);
-      subscribeChartQuoteSocket(true);
 
       // Auto-fit 60 bars on select
       requestAnimationFrame(() => {
